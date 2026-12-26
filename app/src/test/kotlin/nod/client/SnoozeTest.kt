@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -32,6 +33,7 @@ import nod.client.logic.VisibleChat
 import nod.client.notify.AlertStore
 import nod.client.notify.NodPoller
 import nod.client.notify.NotificationPoster
+import nod.client.notify.OtherListeners
 import nod.client.notify.Snoozes
 import nod.client.ui.NodController
 import nod.client.ui.Route
@@ -79,6 +81,9 @@ class SnoozeTest {
     fun start() {
         VisibleChat.current()?.let { VisibleChat.hide(it) }
         Snoozes.fileOf = { SealedFile(file, { it }, { it }) }
+        // androidx keeps the list of readers for the whole process, also one from another test class.
+        Settings.Secure.putString(context.contentResolver, "enabled_notification_listeners", "")
+        OtherListeners.readers(context)
         Snoozes.settingsOf = { saved }
         Snoozes.clear(context)
         manager.cancelAll()
@@ -300,7 +305,8 @@ class SnoozeTest {
         Snoozes.set(context, "bot-ada", Snooze(System.currentTimeMillis() + 3_600_000, name = "Ada", line = "Hello Ben"))
         compose.runOnUiThread { controller.saveNotificationPreferences(NotificationMode.OFF, NotificationContent.HIDDEN) }
         until { Snoozes.marks["bot-ada"]?.let { it.name.isEmpty() && it.line.isEmpty() } == true }
-        assertFalse("Hello Ben" in file.readText())
+        // The screen knows before the file does.
+        until { "Hello Ben" !in file.readText() }
     }
 
     @Test

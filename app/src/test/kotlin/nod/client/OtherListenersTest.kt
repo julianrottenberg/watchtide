@@ -20,6 +20,7 @@ import nod.client.notify.NotificationPoster
 import nod.client.notify.NotificationScheduler
 import nod.client.notify.NodPoller
 import nod.client.notify.OtherListeners
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,13 @@ class OtherListenersTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         manager.cancelAll()
         listeners()
+    }
+
+    /** androidx keeps the last list for the whole process, so the next test class would still find these. */
+    @After
+    fun end() {
+        listeners()
+        OtherListeners.readers(context)
     }
 
     private fun install(name: String, flags: Int) = shadowOf(context.packageManager).installPackage(

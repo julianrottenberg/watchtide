@@ -257,6 +257,9 @@ class ScreensTest {
         compose.waitForIdle()
         assertEquals("taken back", 0, controller.settings?.trustedReaders?.size)
         compose.runOnUiThread { controller.writeSettings = write }
+        // androidx keeps the last list for the whole process, so the next test class would still find this one.
+        android.provider.Settings.Secure.putString(compose.activity.contentResolver, "enabled_notification_listeners", "")
+        nod.client.notify.OtherListeners.readers(compose.activity)
         for (page in SetupPage.entries) {
             open(Route.Settings)
             val setup = controller.setup

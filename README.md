@@ -28,7 +28,8 @@ for you. Until version 0.19.0 the app was called Dackel.
 - Follow, stop and rename tasks, and manage schedules.
 - Files with search and a preview, memory, skills, models, connected apps, channels and usage.
 - Watch Nod's browser and take over when it needs you.
-- Read answers aloud, with the phone's voice or a speech service of your own, and talk hands-free.
+- Read answers aloud, with the phone's voice, a voice that runs in the app or a speech service of your own, and talk hands-free.
+- Swipe a chat to mark it as read, or to have it come back later with a notification.
 - Widget, quick settings tile, share sheet, app lock, colours. English and German.
 
 ## State
@@ -71,7 +72,8 @@ Keystore.
 
 The app talks to your Nod through your tailnet and to Tailscale's servers for the connection
 itself. If you set up a speech service on the internet, the text of the answers you have read
-aloud goes there. There is no analytics, no crash reporting and no update check on the internet.
+aloud goes there, and the list of Fish Audio's voices comes from Fish Audio. The voice in the app is
+loaded from Hugging Face when you ask for it, and no text leaves the phone after that. There is no analytics, no crash reporting and no update check on the internet.
 
 ## Build
 

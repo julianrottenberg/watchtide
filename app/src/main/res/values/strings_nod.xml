@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s is available.</string>
     <string name="app_version_get">Get it</string>
     <string name="whats_new">New in this version</string>
-    <string name="whats_new_text">0.21.0\n\nThe list of models now has a search and a button for each provider. So you find a model quickly, even when a provider such as OpenCode brings very many.\n\nThe list of providers for a new key can be searched too.\n\nIf notifications come without the text although you chose it, the notification settings now say why, name the app that could read along, and let you show the text anyway.</string>
+    <string name="whats_new_text">0.22.0\n\nTap the name at the top of a chat to open the settings of that Nod.\n\nIn the overview, swipe a chat to the right to mark it as read. Swipe it to the left and it comes back later, with a notification.\n\nAnswers are now read by one voice from start to end. Model and voice are chosen for you, and you can pick others from a list.\n\nNew under \"Read aloud\": a voice that runs on the phone itself. It is loaded once, then it needs no internet and no key.</string>
     <string name="about_app">About the app</string>
     <string name="source_code">Source code on GitHub</string>
 

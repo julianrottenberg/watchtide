@@ -23,4 +23,27 @@
     <string name="notif_sign_in_soon_text">After that nothing from Nod arrives here until you open the app and sign in again.</string>
     <string name="channel_locked">Hint on the lock screen</string>
     <string name="notif_locked_title">New activity in Nod</string>
+    <string name="mark_read">Mark as read</string>
+    <string name="mark_unread">Mark as unread</string>
+    <string name="swipe_read">Read</string>
+    <string name="swipe_unread">Unread</string>
+    <string name="swipe_later">Later</string>
+    <string name="snooze_title">Remind me later</string>
+    <string name="snooze_text">The chat rests until then. Approvals and questions still come. After that it counts as unread again and a notification comes.</string>
+    <string name="snooze_text_off">The chat rests until then. After that it counts as unread again. No notification comes, because they are off in the settings.</string>
+    <string name="snooze_until">Rests until %1$s</string>
+    <string name="snooze_hour">In an hour</string>
+    <string name="snooze_three_hours">In three hours</string>
+    <string name="snooze_evening">This evening</string>
+    <string name="snooze_this_morning">This morning</string>
+    <string name="snooze_tomorrow">Tomorrow morning</string>
+    <string name="snooze_cancel">Do not remind me</string>
+    <string name="snoozed_notice">You will be reminded: %1$s</string>
+    <string name="snoozed_off">The chat will be marked as unread again then. Notifications are off in the settings.</string>
+    <string name="snoozed_no_permission">The chat will be marked as unread again then. For a notification, allow this app to show notifications.</string>
+    <string name="notif_reminder_title">Reminder of a chat</string>
+    <string name="notif_reminder_helper">Reminder of \"%1$s\"</string>
+    <string name="chat_profile">Open settings</string>
+    <string name="chat_profile_offline">Connect to Nod first. The settings are on your server.</string>
+    <string name="nod_more">More of Nod</string>
 </resources>

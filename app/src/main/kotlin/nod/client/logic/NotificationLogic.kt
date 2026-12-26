@@ -24,7 +24,8 @@ data class SeenState(
 /** A posted approval or question notification, named only by ids so it can be withdrawn after a restart. */
 data class PostedItem(val kind: NotificationKind, val id: String, val chatKey: String)
 
-enum class NotificationKind { MESSAGE, APPROVAL, QUESTION }
+/** [REMINDER] is a chat the owner snoozed. It comes from the phone and never from an answer of the server. */
+enum class NotificationKind { MESSAGE, APPROVAL, QUESTION, REMINDER }
 
 enum class NotificationStatus { RUNNING, PAUSED, OFF, PERMISSION_MISSING }
 

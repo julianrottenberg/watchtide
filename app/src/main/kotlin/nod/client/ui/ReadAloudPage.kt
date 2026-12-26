@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import nod.client.R
 import nod.client.data.AppSettings
+import nod.client.data.ReadingSource
 import nod.client.data.ReadingSpeed
 import nod.client.logic.SpokenLanguage
 import nod.client.ui.components.Panel
@@ -48,10 +49,21 @@ internal fun ReadAloudPage(controller: NodController) {
     Note(stringResource(R.string.aloud_page_text))
     SectionLabel(stringResource(R.string.aloud_who))
     Panel(Modifier.selectableGroup(), padding = PaddingValues(vertical = 6.dp)) {
-        ChoiceRow(stringResource(R.string.aloud_phone), stringResource(R.string.aloud_phone_text), !settings.aloudOnline) { controller.readOnline(false) }
-        ChoiceRow(stringResource(R.string.aloud_online), stringResource(R.string.aloud_online_text), settings.aloudOnline) { controller.readOnline(true) }
+        ChoiceRow(stringResource(R.string.aloud_phone), stringResource(R.string.aloud_phone_text), settings.aloudSource == ReadingSource.PHONE) {
+            controller.readWith(ReadingSource.PHONE)
+        }
+        ChoiceRow(stringResource(R.string.aloud_local), stringResource(R.string.aloud_local_text), settings.aloudSource == ReadingSource.LOCAL) {
+            controller.readWith(ReadingSource.LOCAL)
+        }
+        ChoiceRow(stringResource(R.string.aloud_online), stringResource(R.string.aloud_online_text), settings.aloudSource == ReadingSource.ONLINE) {
+            controller.readWith(ReadingSource.ONLINE)
+        }
     }
-    if (settings.aloudOnline) OnlineVoiceSection(controller, settings) else PhoneVoiceSection(controller, settings)
+    when (settings.aloudSource) {
+        ReadingSource.PHONE -> PhoneVoiceSection(controller, settings)
+        ReadingSource.LOCAL -> LocalVoiceSection(controller, settings)
+        ReadingSource.ONLINE -> OnlineVoiceSection(controller, settings)
+    }
     SpeedSection(controller, settings.aloudSpeed)
     SectionLabel(stringResource(R.string.aloud_nod_section))
     Panel(padding = PaddingValues(vertical = 6.dp)) {
@@ -167,7 +179,14 @@ internal data class Choice(val id: String, val title: String, val line: String)
 
 /** A list too long for a page. It stays open, so several voices can be heard one after the other. */
 @Composable
-internal fun ChoiceDialog(title: String, choices: List<Choice>, chosen: String, onChoose: (String) -> Unit, onClose: () -> Unit) {
+internal fun ChoiceDialog(
+    title: String,
+    choices: List<Choice>,
+    chosen: String,
+    onChoose: (String) -> Unit,
+    onClose: () -> Unit,
+    onType: (() -> Unit)? = null,
+) {
     var filter by remember { mutableStateOf("") }
     val shown = if (filter.isBlank()) choices else choices.filter { filter.trim().lowercase() in "${it.title} ${it.line} ${it.id}".lowercase() }
     AlertDialog(
@@ -185,6 +204,7 @@ internal fun ChoiceDialog(title: String, choices: List<Choice>, chosen: String, 
             }
         },
         confirmButton = { QuietButton(stringResource(R.string.done), onClick = onClose) },
+        dismissButton = if (onType == null) null else ({ QuietButton(stringResource(R.string.choice_type), onClick = onType) }),
     )
 }
 

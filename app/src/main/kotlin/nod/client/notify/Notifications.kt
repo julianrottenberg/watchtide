@@ -270,6 +270,9 @@ object NotificationPoster {
 
     /** Outside the child id ranges below, so a group summary never shares a child's number. */
     const val SUMMARY_ID = 2_950_000
+
+    /** Approvals and questions are numbered from here up to [SUMMARY_ID]. */
+    private const val ASKS_FROM = 2_000_000
     private const val REMEMBERED_PER_CHAT = 64
     private const val MAX_PREVIEW_CHARS = 100
     private const val HELPER_NAME_MAX_CHARS = 40
@@ -300,7 +303,7 @@ object NotificationPoster {
 
     internal fun notificationId(kind: NotificationKind, itemId: String): Int {
         val needsYou = kind == NotificationKind.APPROVAL || kind == NotificationKind.QUESTION
-        return (if (needsYou) 2_000_000 else 1_000_000) + (itemId.hashCode() and 0x7fffffff) % 900_000
+        return (if (needsYou) ASKS_FROM else 1_000_000) + (itemId.hashCode() and 0x7fffffff) % 900_000
     }
 
     /** Another app that reads notifications would read Nod's words too, so the owner has to allow that app first (ACT-5). */
@@ -372,6 +375,7 @@ object NotificationPoster {
                 NotificationKind.APPROVAL -> R.string.notif_approval_title
                 NotificationKind.QUESTION -> R.string.notif_question_title
                 NotificationKind.MESSAGE -> R.string.notif_message_title
+                NotificationKind.REMINDER -> R.string.notif_reminder_title
             }
             val notificationId = notificationId(item.kind, item.id)
             val intent = Intent(context, NotificationRouterActivity::class.java).apply {
@@ -393,7 +397,11 @@ object NotificationPoster {
                 item.chatKey != NotificationLogic.MAIN_CHAT
             ) {
                 context.getString(
-                    if (needsYou) R.string.notif_helper_asks else R.string.notif_helper_title,
+                    when {
+                        needsYou -> R.string.notif_helper_asks
+                        item.kind == NotificationKind.REMINDER -> R.string.notif_reminder_helper
+                        else -> R.string.notif_helper_title
+                    },
                     ClipboardText.mark(item.helperName).take(HELPER_NAME_MAX_CHARS),
                 )
             } else {
@@ -474,6 +482,8 @@ object NotificationPoster {
             )
             // A question has choices. They are read in the full chat.
             NotificationKind.QUESTION -> emptyList()
+            // It says that a chat is waiting, not what a reply would answer.
+            NotificationKind.REMINDER -> emptyList()
         }
 
     private fun quickAction(
@@ -555,12 +565,12 @@ object NotificationPoster {
         }
         for ((tag, pair) in byTag) {
             val (chatKey, list) = pair
-            for (item in list) {
-                val id = notificationId(item.kind, item.id)
+            val gone = list.mapTo(HashSet()) { notificationId(it.kind, it.id) }
+            for (id in gone) {
                 manager.cancel(tag, id)
                 shown[tag]?.remove(id)
             }
-            reconcileGroup(context, manager, tag, chatKey)
+            reconcileGroup(context, manager, tag, chatKey, gone)
         }
     }
 
@@ -601,11 +611,26 @@ object NotificationPoster {
     }
 
     /**
-     * Keeps a silent, content-free group summary up while the chat has two or more children, and
-     * removes it below two (so it vanishes with the last child). Read from Android's active list,
-     * not from process memory, so withdrawing after a restart sees the real children.
+     * Takes away the messages of a chat the owner marked as read or put away without opening it. What
+     * needs an answer stays, because nothing would show it a second time.
      */
-    private fun reconcileGroup(context: Context, manager: NotificationManager, tag: String, chatKey: String) {
+    fun clearMessages(context: Context, chatKey: String) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val tag = tagFor(context, chatKey)
+        val active = runCatching { manager.activeNotifications }.getOrNull().orEmpty().filter { it.tag == tag }.map { it.id }
+        val gone = (shown[tag].orEmpty() + active).filterTo(HashSet()) { it < ASKS_FROM }
+        gone.forEach { manager.cancel(tag, it) }
+        shown[tag]?.removeAll(gone)
+        reconcileGroup(context, manager, tag, chatKey, gone)
+    }
+
+    /**
+     * Puts up a silent, content-free group summary once the chat has two or more children, and removes
+     * it with the last child, not before: Android takes the children along when a summary is cancelled.
+     * Read from Android's active list, not from process memory, so withdrawing after a restart sees the
+     * real children. That list may still hold what was cancelled a moment ago, so [gone] is left out.
+     */
+    private fun reconcileGroup(context: Context, manager: NotificationManager, tag: String, chatKey: String, gone: Set<Int> = emptySet()) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         try {
             val active = runCatching { manager.activeNotifications }.getOrNull() ?: return
@@ -613,11 +638,11 @@ object NotificationPoster {
             var summaryPresent = false
             for (each in active) {
                 if (each.tag != tag) continue
-                if (each.id == SUMMARY_ID) summaryPresent = true else children++
+                if (each.id == SUMMARY_ID) summaryPresent = true else if (each.id !in gone) children++
             }
             if (children >= 2) {
                 if (!summaryPresent) manager.notify(tag, SUMMARY_ID, groupSummaryNotification(context, chatKey))
-            } else {
+            } else if (children == 0) {
                 manager.cancel(tag, SUMMARY_ID)
             }
         } catch (_: SecurityException) {
@@ -674,6 +699,11 @@ object NodPoller {
         // Without the constant connection nothing else notices a new reader, and it must not wait for the server.
         runCatching { NotificationPoster.hideFromStrangers(context) }
         if (!settings.isValid()) return null
+        // An alarm can be lost, for example when the owner stopped the app.
+        runCatching {
+            Snoozes.ring(context)
+            Snoozes.keepWordsIfAllowed(context, settings.notificationContent)
+        }
         val host = settings.serverHost ?: return null
         val started = TailscaleManager.ensureStarted(context, settings)
         val alerts = settings.notificationMode != NotificationMode.OFF
@@ -732,8 +762,13 @@ object NodPoller {
             false
         }
         // Written down only after it was posted: better twice than never.
-        val posted = runCatching { NotificationPoster.post(context, decision, quiet = quiet) }.getOrNull()
-        if (posted != null && cleared == AlertStore.cleared.get()) {
+        val posted = runCatching { NotificationPoster.post(context, Snoozes.withoutResting(context, decision), quiet = quiet) }.getOrNull()
+        if (cleared != AlertStore.cleared.get()) {
+            // Signed out while this was being shown, maybe after the shade had been emptied.
+            runCatching { context.getSystemService(NotificationManager::class.java)?.cancelAll() }
+            return null
+        }
+        if (posted != null) {
             // What needs the owner is shown once notifications are allowed again. Messages from back then are not.
             val next = if (posted.permissionMissing) NotificationLogic.stillToShow(decision) else decision.next
             runCatching { store.save(next) }

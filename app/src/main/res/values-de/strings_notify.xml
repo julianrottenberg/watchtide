@@ -23,4 +23,27 @@
     <string name="notif_sign_in_soon_text">Danach kommt hier nichts mehr von Nod an, bis du die App öffnest und dich neu anmeldest.</string>
     <string name="channel_locked">Hinweis auf dem Sperrbildschirm</string>
     <string name="notif_locked_title">Neues in Nod</string>
+    <string name="mark_read">Als gelesen markieren</string>
+    <string name="mark_unread">Als ungelesen markieren</string>
+    <string name="swipe_read">Gelesen</string>
+    <string name="swipe_unread">Ungelesen</string>
+    <string name="swipe_later">Später</string>
+    <string name="snooze_title">Später erinnern</string>
+    <string name="snooze_text">Bis dahin ruht der Chat, nur Freigaben und Fragen kommen weiter durch. Danach ist er wieder ungelesen, und eine Benachrichtigung kommt.</string>
+    <string name="snooze_text_off">Bis dahin ruht der Chat, danach ist er wieder ungelesen. Eine Benachrichtigung kommt nicht, weil sie in den Einstellungen aus sind.</string>
+    <string name="snooze_until">Ruht bis %1$s</string>
+    <string name="snooze_hour">In einer Stunde</string>
+    <string name="snooze_three_hours">In drei Stunden</string>
+    <string name="snooze_evening">Heute Abend</string>
+    <string name="snooze_this_morning">Heute früh</string>
+    <string name="snooze_tomorrow">Morgen früh</string>
+    <string name="snooze_cancel">Nicht mehr erinnern</string>
+    <string name="snoozed_notice">Du wirst erinnert: %1$s</string>
+    <string name="snoozed_off">Der Chat wird dann wieder als ungelesen markiert. Benachrichtigungen sind in den Einstellungen aus.</string>
+    <string name="snoozed_no_permission">Der Chat wird dann wieder als ungelesen markiert. Für eine Benachrichtigung musst du sie der App im Telefon erlauben.</string>
+    <string name="notif_reminder_title">Erinnerung an einen Chat</string>
+    <string name="notif_reminder_helper">Erinnerung an „%1$s“</string>
+    <string name="chat_profile">Einstellungen öffnen</string>
+    <string name="chat_profile_offline">Verbinde dich zuerst mit Nod. Die Einstellungen liegen auf deinem Server.</string>
+    <string name="nod_more">Mehr von Nod</string>
 </resources>

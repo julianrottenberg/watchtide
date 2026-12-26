@@ -11,6 +11,13 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import nod.client.logic.SnoozeLogic
+import nod.client.voice.VoicePack
+import java.time.Instant
+import java.io.RandomAccessFile
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -29,6 +36,7 @@ import nod.client.data.AppSettings
 import nod.client.data.ChatTextSize
 import nod.client.data.ColorChoice
 import nod.client.data.DraftStore
+import nod.client.data.ReadingSource
 import nod.client.data.VoiceFile
 import nod.client.data.ThemeChoice
 import nod.client.logic.ConnectionState
@@ -569,7 +577,7 @@ class ScreensTest {
         compose.runOnUiThread {
             Samples.chats(controller)
             controller.onlineVoice.client = FakeWeb { _, _, _ -> 200 to OPENROUTER_LIST.toByteArray() }.client
-            controller.readOnline(true)
+            controller.readWith(ReadingSource.ONLINE)
             controller.open(Route.Page(SettingsPage.ALOUD))
         }
         shoot("$look-31-online-empty")
@@ -582,7 +590,7 @@ class ScreensTest {
             controller.onlineVoice.models.isNotEmpty()
         }
         compose.runOnUiThread { controller.onlineVoice.setModel(controller.onlineVoice.models.first()) }
-        compose.onNodeWithText("Example", substring = true, ignoreCase = true, useUnmergedTree = true).performScrollTo()
+        compose.onNodeWithText("example/", substring = true, useUnmergedTree = true).performScrollTo()
         shoot("$look-31-online-ready")
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).performScrollTo()
         shoot("$look-31-online-speed")
@@ -612,6 +620,61 @@ class ScreensTest {
     @Test
     @Config(fontScale = 1.6f, qualifiers = "w360dp-h740dp-xhdpi")
     fun readingOnlineLarge() = readingOnline("large")
+
+    /** The voice in the app before and after it is loaded, a chat held to one side, and when it comes back. */
+    private fun voiceAndLater(look: String) {
+        compose.waitForSettings(controller)
+        val directory = VoicePack.directory(compose.activity)
+        directory.deleteRecursively()
+        compose.runOnUiThread {
+            Samples.chats(controller)
+            controller.readWith(ReadingSource.LOCAL)
+            controller.open(Route.Page(SettingsPage.ALOUD))
+        }
+        fun installed(wanted: Boolean) = compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.localVoice.installed == wanted
+        }
+        installed(false)
+        shoot("$look-33-local-offer")
+        directory.mkdirs()
+        for (file in VoicePack.files) RandomAccessFile(File(directory, file.name), "rw").use { it.setLength(file.size) }
+        compose.runOnUiThread { controller.localVoice.look() }
+        installed(true)
+        shoot("$look-33-local-ready")
+        directory.deleteRecursively()
+        open(Route.Chats)
+        val ada = hasText("Ada", substring = true) and hasClickAction()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(ada)
+        val row = compose.onNode(ada)
+        for ((side, name) in listOf(0.45f to "right", -0.45f to "left")) {
+            row.performTouchInput {
+                down(center)
+                repeat(9) { moveBy(Offset(width * side / 9, 0f)) }
+            }
+            compose.mainClock.advanceTimeBy(300)
+            shoot("$look-34-swipe-$name")
+            // Back to where it began, so nothing happens.
+            row.performTouchInput {
+                repeat(9) { moveBy(Offset(-width * side / 9, 0f)) }
+                up()
+            }
+            compose.waitForIdle()
+        }
+        compose.runOnUiThread { controller.snooze("bot-ada", SnoozeLogic.choices(Instant.now(), ZoneId.systemDefault()).last().second) }
+        shoot("$look-34-snoozed")
+    }
+
+    @Test
+    fun voiceAndLaterLight() = voiceAndLater("light")
+
+    @Test
+    @Config(qualifiers = "+de-rDE-night")
+    fun voiceAndLaterGermanDark() = voiceAndLater("german")
+
+    @Test
+    @Config(fontScale = 1.6f, qualifiers = "w360dp-h740dp-xhdpi")
+    fun voiceAndLaterLarge() = voiceAndLater("large")
 
     /** Places that only open on the way, with a drawn page instead of a real one. */
     private fun everyState(look: String) {

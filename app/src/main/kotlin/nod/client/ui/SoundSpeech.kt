@@ -112,15 +112,63 @@ internal class PlayerOut : SoundOut {
     }
 }
 
-/**
- * Reads through the speech service the owner set up. Each part is a question of its own: while one is
- * heard the next is fetched, never more, because every part costs the owner money. The sound stays in memory
- * until the reading ends, so going back in the text costs nothing.
- */
-internal class OnlineSpeech(
-    private val listener: SpeechEngine.Listener,
+/** Turns text into sound: a service on the internet, or the voice in the app. */
+internal interface SpeechSource {
+    val maxText: Int
+    val firstText: Int
+
+    /** Called on the main thread for each part. What it returns runs in the background and throws [SpeechException]. */
+    fun maker(): (text: String, language: SpokenLanguage, call: SpeechCall) -> ByteArray
+
+    /** Runs in the background as soon as somebody wants to hear something. */
+    fun warmUp() = Unit
+
+    /** Runs in the background, after everything else. */
+    fun close() = Unit
+    fun notice(problem: SpeechProblem): Int
+}
+
+/** The speech service the owner set up. */
+internal class OnlineSource(
     private val account: () -> Pair<SpeechProvider, SpeechAccount>?,
     private val client: SpeechClient = SpeechClient(),
+) : SpeechSource {
+    override val maxText: Int get() = account()?.second?.maxText ?: SpeechApi.LONGEST_PART
+    override val firstText: Int get() = FIRST
+
+    override fun maker(): (String, SpokenLanguage, SpeechCall) -> ByteArray {
+        val setUp = account()
+        return { text, language, call ->
+            val (provider, own) = setUp ?: throw SpeechException(SpeechProblem.SETUP)
+            SpeechApi.sound(provider, client.send(SpeechApi.speak(provider, own, text, language), call, SoundSpeech.MOST_BYTES))
+        }
+    }
+
+    override fun notice(problem: SpeechProblem): Int = noticeOf(problem)
+
+    companion object {
+        private const val FIRST = 250
+
+        fun noticeOf(problem: SpeechProblem): Int = when (problem) {
+            SpeechProblem.SETUP -> R.string.online_problem_setup
+            SpeechProblem.KEY -> R.string.online_problem_key
+            SpeechProblem.CREDIT -> R.string.online_problem_credit
+            SpeechProblem.BUSY -> R.string.online_problem_busy
+            SpeechProblem.CHOICE -> R.string.online_problem_choice
+            SpeechProblem.NETWORK -> R.string.online_problem_network
+            SpeechProblem.SOUND -> R.string.online_problem_sound
+        }
+    }
+}
+
+/**
+ * Reads with sound from a [SpeechSource]. Each part is made by itself: while one is heard the next is
+ * made, never more, because every part costs the owner money or battery. The sound stays in memory
+ * until the reading ends, so going back in the text costs nothing.
+ */
+internal class SoundSpeech(
+    private val listener: SpeechEngine.Listener,
+    private val source: SpeechSource,
     private val out: SoundOut = PlayerOut(),
     private val background: (() -> Unit) -> Unit = { work -> thread(name = "speech", block = work) },
 ) : SpeechEngine {
@@ -145,10 +193,12 @@ internal class OnlineSpeech(
 
     init {
         main.post { listener.onInit(true) }
+        background { source.warmUp() }
     }
 
-    override val online: Boolean get() = true
-    override val maxText: Int get() = account()?.second?.maxText ?: SpeechApi.LONGEST_PART
+    override val ownSound: Boolean get() = true
+    override val maxText: Int get() = source.maxText
+    override val firstText: Int get() = source.firstText
 
     override fun setLanguage(language: SpokenLanguage) {
         this.language = language
@@ -206,7 +256,10 @@ internal class OnlineSpeech(
         if (gone.isNotEmpty()) background { gone.forEach { it.cancel() } }
     }
 
-    override fun shutdown() = stop()
+    override fun shutdown() {
+        stop()
+        background { source.close() }
+    }
 
     /** Plays the first part when it is there, and fetches it and the one after it. */
     private fun goOn() {
@@ -216,7 +269,7 @@ internal class OnlineSpeech(
         if (playing != null) return
         problems[first.text]?.let { problem ->
             stop()
-            listener.onError(first.id, notice(problem))
+            listener.onError(first.id, source.notice(problem))
             return
         }
         val sound = sounds[first.text] ?: return
@@ -241,7 +294,7 @@ internal class OnlineSpeech(
             onFail = {
                 if (playing === first) {
                     stop()
-                    listener.onError(first.id, notice(SpeechProblem.SOUND))
+                    listener.onError(first.id, source.notice(SpeechProblem.SOUND))
                 }
             },
         )
@@ -253,12 +306,13 @@ internal class OnlineSpeech(
         calls.keys.firstOrNull { calls.size >= MOST_CALLS && it !in wanted }?.let { old -> cancel(listOfNotNull(calls.remove(old))) }
         val call = SpeechCall()
         calls[part.text] = call
-        val setUp = account()
+        val make = source.maker()
         val current = reading
         background {
             val outcome = try {
-                val (provider, own) = setUp ?: throw SpeechException(SpeechProblem.SETUP)
-                Result.success(SpeechApi.sound(provider, client.send(SpeechApi.speak(provider, own, part.text, part.language), call, MOST_BYTES)))
+                // One that was given up while it waited its turn is not begun.
+                if (call.cancelled) throw SpeechException(SpeechProblem.NETWORK)
+                Result.success(make(part.text, part.language, call))
             } catch (error: SpeechException) {
                 Result.failure(error)
             } catch (_: Exception) {
@@ -292,15 +346,5 @@ internal class OnlineSpeech(
 
         /** A thousand characters are about a minute and a half, as hex text of an MP3 about 3 MB. */
         const val MOST_BYTES = 12 * 1024 * 1024
-
-        fun notice(problem: SpeechProblem): Int = when (problem) {
-            SpeechProblem.SETUP -> R.string.online_problem_setup
-            SpeechProblem.KEY -> R.string.online_problem_key
-            SpeechProblem.CREDIT -> R.string.online_problem_credit
-            SpeechProblem.BUSY -> R.string.online_problem_busy
-            SpeechProblem.CHOICE -> R.string.online_problem_choice
-            SpeechProblem.NETWORK -> R.string.online_problem_network
-            SpeechProblem.SOUND -> R.string.online_problem_sound
-        }
     }
 }

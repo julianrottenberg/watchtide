@@ -14,5 +14,7 @@ class BootReceiver internal constructor(private val load: (Context) -> AppSettin
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         NotificationScheduler(context) { load(context) }.applySaved()
+        // Android forgets every alarm with a restart.
+        SnoozeReceiver.ringSoon(context, goAsync())
     }
 }

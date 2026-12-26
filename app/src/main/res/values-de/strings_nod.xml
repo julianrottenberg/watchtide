@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s ist da.</string>
     <string name="app_version_get">Holen</string>
     <string name="whats_new">Neu in dieser Version</string>
-    <string name="whats_new_text">0.21.0\n\nDie Modellauswahl hat jetzt eine Suche und einen Knopf für jeden Anbieter. So findest du ein Modell schnell, auch wenn ein Anbieter wie OpenCode sehr viele mitbringt.\n\nAuch die Anbieterliste für einen neuen Schlüssel lässt sich durchsuchen.\n\nFehlt in Benachrichtigungen der Text, obwohl du ihn eingestellt hast, sagen dir die Einstellungen jetzt den Grund, nennen die App, die mitlesen könnte, und du kannst den Text trotzdem zeigen lassen.</string>
+    <string name="whats_new_text">0.22.0\n\nTippe oben im Chat auf den Namen, dann öffnen sich die Einstellungen dieses Nods.\n\nWische in der Übersicht einen Chat nach rechts, um ihn als gelesen zu markieren. Nach links gewischt kommt er später wieder, mit einer Benachrichtigung.\n\nEine Antwort liest jetzt von Anfang bis Ende dieselbe Stimme vor. Modell und Stimme sind schon gewählt, andere suchst du dir aus einer Liste aus.\n\nNeu unter \"Vorlesen\" ist eine Stimme, die auf dem Telefon selbst läuft. Du lädst sie einmal, danach braucht sie weder Internet noch Schlüssel.</string>
     <string name="about_app">Über die App</string>
     <string name="source_code">Quellcode auf GitHub</string>
 

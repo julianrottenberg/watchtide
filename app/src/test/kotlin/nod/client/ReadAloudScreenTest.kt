@@ -23,17 +23,27 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
+import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import nod.client.data.AppSettings
 import nod.client.data.DraftStore
+import nod.client.data.ReadingSource
 import nod.client.data.ReadingSpeed
 import nod.client.data.validHostname
+import nod.client.logic.SpeechAccount
 import nod.client.logic.SpeechProvider
 import nod.client.model.ModelParser
+import nod.client.net.PackDownload
 import nod.client.ui.ChatPage
 import nod.client.ui.NodController
 import nod.client.ui.Route
 import nod.client.ui.Samples
 import nod.client.ui.SettingsPage
+import nod.client.voice.VoicePack
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -177,6 +187,9 @@ class ReadAloudScreenTest {
         compose.onNodeWithText("A service on the internet").performScrollTo().performClick()
         settle()
         assertEquals(true, controller.settings?.aloudOnline)
+        compose.onNodeWithText("Your text goes to OpenRouter").assertExists()
+        compose.onNodeWithText("Fish Audio, which runs the model", substring = true).assertExists()
+        assertEquals("a model and a voice are chosen", "Ethan", controller.settings?.aloudAccount?.voiceName)
         compose.onNodeWithText("Hear a sample").performScrollTo().assertIsNotEnabled()
         // Robolectric never comes to rest with a text field in a dialog, so the words go in behind it.
         compose.runOnUiThread {
@@ -204,11 +217,118 @@ class ReadAloudScreenTest {
     }
 
     @Test
+    fun aVoiceOfFishAudioIsPulledChosenAndHeard() {
+        compose.waitForSettings(controller)
+        val id = "a".repeat(32)
+        val held = HeldSpeech()
+        compose.runOnUiThread {
+            Samples.chats(controller)
+            // As it was saved before the app knew these voices.
+            controller.setHome { it.copy(aloudOnline = true, aloudAccounts = mapOf(SpeechProvider.OPENROUTER to SpeechAccount(key = "test-key-1", model = "fish-audio/s3-pro:free"))) }
+            controller.settings = controller.settings?.let(controller.onlineVoice::repaired)
+            controller.speechEngines = { listener -> held.also { listener.onInit(true) } }
+            controller.onlineVoice.client = FakeWeb { url, headers, _ ->
+                assertTrue(url.startsWith("https://api.fish.audio/"))
+                assertTrue(headers.isEmpty())
+                200 to """{"items":[{"_id":"$id","title":"Kim","tags":["female","calm"]}]}""".toByteArray()
+            }.client
+            controller.open(Route.Page(SettingsPage.ALOUD))
+        }
+        settle()
+        assertEquals("Ethan", controller.settings?.aloudAccount?.voiceName)
+        compose.onNodeWithText("Voice").performScrollTo().performClick()
+        compose.waitUntil(5_000) {
+            settle()
+            controller.onlineVoice.voices.isNotEmpty()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Kim").performClick()
+        settle()
+        assertEquals(id, controller.settings?.aloudAccount?.voice)
+        assertEquals("the owner hears it at once", 1, held.spoken.size)
+        compose.onNodeWithText("Done").performClick()
+        settle()
+        compose.onNodeWithText("Kim").assertExists()
+    }
+
+    @Test
+    fun theVoiceInTheAppIsLoadedFirstAndThenChosen() {
+        compose.waitForSettings(controller)
+        compose.runOnUiThread { Samples.chats(controller) }
+        val held = HeldSpeech.install(controller)
+        val directory = VoicePack.directory(compose.activity)
+        directory.deleteRecursively()
+        compose.runOnUiThread { controller.open(Route.Page(SettingsPage.ALOUD)) }
+        settle()
+        compose.onNodeWithText("A voice in Watchtide").performScrollTo().performClick()
+        compose.waitUntil(5_000) {
+            settle()
+            controller.localVoice.installed == false
+        }
+        assertEquals(ReadingSource.LOCAL, controller.settings?.aloudSource)
+        compose.onNodeWithText("Load the voice", substring = true).performScrollTo().assertIsDisplayed()
+        // Files of the right length, as if they had been loaded and checked.
+        directory.mkdirs()
+        for (file in VoicePack.files) RandomAccessFile(File(directory, file.name), "rw").use { it.setLength(file.size) }
+        compose.runOnUiThread { controller.localVoice.look() }
+        compose.waitUntil(5_000) {
+            settle()
+            controller.localVoice.installed == true
+        }
+        compose.onNodeWithText("Woman 1").performScrollTo().performClick()
+        compose.onNodeWithText("Man 2").performScrollTo().performClick()
+        settle()
+        assertEquals(6, controller.settings?.aloudLocalVoice)
+        assertEquals("the owner hears it at once", 1, held.spoken.size)
+        compose.onNodeWithText("Done").performClick()
+        settle()
+        compose.onNodeWithText("Delete the voice from the phone", substring = true).performScrollTo().performClick()
+        compose.waitUntil(5_000) {
+            settle()
+            !directory.exists()
+        }
+        compose.onNodeWithText("Load the voice", substring = true).assertExists()
+    }
+
+    @Test
+    fun loadingAgainWaitsForTheOneThatWasPaused() {
+        compose.waitForSettings(controller)
+        VoicePack.directory(compose.activity).deleteRecursively()
+        val asked = AtomicInteger()
+        val gate = CountDownLatch(1)
+        val setup = controller.localVoice
+        setup.download = PackDownload(VoicePack.HOST) {
+            asked.incrementAndGet()
+            gate.await(5, TimeUnit.SECONDS)
+            throw IOException("no network")
+        }
+        compose.runOnUiThread { setup.load() }
+        compose.waitUntil(5_000) { asked.get() == 1 }
+        compose.runOnUiThread {
+            setup.pause()
+            setup.load()
+        }
+        repeat(5) {
+            settle()
+            Thread.sleep(20)
+        }
+        assertEquals("the first still holds the file", 1, asked.get())
+        gate.countDown()
+        compose.waitUntil(5_000) {
+            settle()
+            controller.notice != null
+        }
+        assertFalse(setup.loading)
+        assertEquals(2, asked.get())
+        assertEquals("Loading broke off. It goes on from there the next time.", controller.notice)
+    }
+
+    @Test
     fun anotherServerNeedsItsKeyAgainAndSigningOutForgetsAll() {
         compose.waitForSettings(controller)
         compose.runOnUiThread {
             Samples.chats(controller)
-            controller.readOnline(true)
+            controller.readWith(ReadingSource.ONLINE)
             val online = controller.onlineVoice
             online.choose(SpeechProvider.OWN)
             assertFalse(online.setAddress("http://speech.example.org"))

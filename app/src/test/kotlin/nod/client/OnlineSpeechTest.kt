@@ -7,6 +7,7 @@ import java.util.Base64
 import nod.client.data.AppSettings
 import nod.client.data.ReadingSpeed
 import nod.client.data.SettingsCodec
+import nod.client.logic.FishVoices
 import nod.client.logic.SpeechAccount
 import nod.client.logic.SpeechApi
 import nod.client.logic.SpeechException
@@ -19,7 +20,8 @@ import nod.client.logic.SpokenLanguage
 import nod.client.logic.SpokenText
 import nod.client.net.SpeechCall
 import nod.client.net.SpeechClient
-import nod.client.ui.OnlineSpeech
+import nod.client.ui.OnlineSource
+import nod.client.ui.SoundSpeech
 import nod.client.ui.ReadAloud
 import nod.client.ui.SoundOut
 import nod.client.ui.SpeechChoice
@@ -130,13 +132,79 @@ class OnlineSpeechTest {
         val eleven = SpeechApi.voices(
             SpeechProvider.ELEVENLABS,
             reply(200, """{"voices":[{"voice_id":"abc1","name":"Ada","labels":{"language":"de","gender":"female"}},{"voice_id":"../x","name":"Bad"}]}"""),
+            SpokenLanguage.GERMAN,
         )
         assertEquals(listOf(SpeechVoice("abc1", "Ada", "de, female")), eleven)
         val max = SpeechApi.voices(
             SpeechProvider.MINIMAX,
             reply(200, """{"system_voice":[{"voice_id":"German_Ben","voice_name":"Ben"}],"voice_cloning":[],"base_resp":{"status_code":0}}"""),
+            SpokenLanguage.GERMAN,
         )
         assertEquals("German_Ben", max.single().id)
+    }
+
+    @Test
+    fun aModelThatMakesUpItsVoiceGetsAFixedOne() {
+        val before = SpeechAccount(key = "k", model = "fish-audio/s3-pro:free")
+        val german = SpeechApi.steady(SpeechProvider.OPENROUTER, before, SpokenLanguage.GERMAN)
+        assertEquals(FishVoices.usual(SpokenLanguage.GERMAN).id, german.voice)
+        val asked = JSONObject(checkNotNull(SpeechApi.speak(SpeechProvider.OPENROUTER, german, "Hallo.", SpokenLanguage.GERMAN).body))
+        assertEquals(german.voice, asked.getString("voice"))
+        val own = before.copy(voice = "mine")
+        assertEquals("the owner's choice stays", own, SpeechApi.steady(SpeechProvider.OPENROUTER, own, SpokenLanguage.GERMAN))
+        val other = before.copy(model = "example/one")
+        assertEquals(other, SpeechApi.steady(SpeechProvider.OPENROUTER, other, SpokenLanguage.GERMAN))
+        assertTrue(SpeechApi.mayChangeVoice(SpeechProvider.OPENROUTER, other))
+        assertFalse(SpeechApi.mayChangeVoice(SpeechProvider.OPENROUTER, german))
+    }
+
+    @Test
+    fun everyServiceStartsWithAModelAndAVoice() {
+        for (language in SpokenLanguage.entries) {
+            for (provider in SpeechProvider.entries - SpeechProvider.OWN) {
+                val usual = checkNotNull(SpeechApi.usual(provider, language)).copy(key = "k")
+                assertTrue(usual.model.isNotEmpty())
+                assertEquals("where the voices need the key they come with it", provider.listsVoicesWithKey, usual.voice.isEmpty())
+                if (!provider.listsVoicesWithKey) assertTrue(SpeechApi.isReady(provider, usual))
+            }
+        }
+        assertEquals("Heidi", SpeechApi.usual(SpeechProvider.MISTRAL, SpokenLanguage.GERMAN)?.voiceName)
+        assertNull(SpeechApi.usual(SpeechProvider.OWN, SpokenLanguage.GERMAN))
+    }
+
+    @Test
+    fun theVoicesOfFishAudioAreAskedForWithoutTheKey() {
+        val account = SpeechAccount(key = "k", model = "fish-audio/s3-pro:free")
+        val request = checkNotNull(SpeechApi.voicesRequest(SpeechProvider.OPENROUTER, account, SpokenLanguage.GERMAN))
+        assertEquals("api.fish.audio", java.net.URI(request.url).host)
+        assertTrue("language=de" in request.url)
+        assertTrue(request.headers.isEmpty() && request.body == null)
+        assertNull(SpeechApi.voicesRequest(SpeechProvider.OPENROUTER, account.copy(model = "example/two"), SpokenLanguage.GERMAN))
+
+        val list = """{"items":[{"_id":"${"a".repeat(32)}","title":" Ben ","tags":["Male","calm","narration"]},
+            {"_id":"${"b".repeat(32)}","title":"Robot","tags":["male","character-voice"]},{"_id":"../x","title":"Bad"},{"_id":"${"c".repeat(32)}","title":""}]}"""
+        assertEquals(listOf(SpeechVoice("a".repeat(32), "Ben", "männlich, ruhig")), SpeechApi.voices(SpeechProvider.OPENROUTER, reply(200, list), SpokenLanguage.GERMAN))
+        assertEquals("male, calm", SpeechApi.voices(SpeechProvider.OPENROUTER, reply(200, list), SpokenLanguage.ENGLISH).single().line)
+    }
+
+    @Test
+    fun aServerOfTheOwnersOwnCanSayWhatItHas() {
+        val account = SpeechAccount(key = "k", address = "https://speech.example.org/v1")
+        val models = checkNotNull(SpeechApi.modelsRequest(SpeechProvider.OWN, account))
+        assertEquals("https://speech.example.org/v1/models", models.url)
+        assertEquals(mapOf("Authorization" to "Bearer k"), models.headers)
+        assertNull("no address, nobody to ask", SpeechApi.modelsRequest(SpeechProvider.OWN, SpeechAccount(key = "k")))
+        assertEquals(listOf("kokoro", "chat-large"), SpeechApi.models(SpeechProvider.OWN, reply(200, """{"data":[{"id":"chat-large"},{"id":"kokoro"}]}""")).map { it.id })
+        assertEquals("https://speech.example.org/v1/audio/voices", SpeechApi.voicesRequest(SpeechProvider.OWN, account, SpokenLanguage.GERMAN)?.url)
+        val voices = SpeechApi.voices(SpeechProvider.OWN, reply(200, """{"voices":["ada",{"id":"b1","name":"Ben","language":"de"},{}]}"""), SpokenLanguage.GERMAN)
+        assertEquals(listOf(SpeechVoice("ada", "ada"), SpeechVoice("b1", "Ben", "de")), voices)
+    }
+
+    @Test
+    fun theMakerOfAModelIsNamed() {
+        assertEquals("Fish Audio", SpeechApi.maker("fish-audio/s3-pro:free"))
+        assertEquals("Some Maker", SpeechApi.maker("some-maker/model"))
+        assertEquals("", SpeechApi.maker(""))
     }
 
     @Test
@@ -152,8 +220,10 @@ class OnlineSpeechTest {
     fun theKeyIsStoredAndNeverPrinted() {
         val settings = AppSettings(
             aloudOnline = true,
+            aloudLocal = true,
+            aloudLocalVoice = 7,
             aloudProvider = SpeechProvider.MINIMAX,
-            aloudAccounts = mapOf(SpeechProvider.MINIMAX to SpeechAccount("secret-key", "m", "v", format = "wav", maxText = 300)),
+            aloudAccounts = mapOf(SpeechProvider.MINIMAX to SpeechAccount("secret-key", "m", "v", "Ben", format = "wav", maxText = 300)),
             aloudSpeed = ReadingSpeed.DOUBLE,
             unreadFirst = false,
         )
@@ -221,7 +291,7 @@ class OnlineSpeechTest {
     /** A reader over the online engine whose fetches run when the test says so. */
     private inner class Stage(answer: (String) -> Pair<Int, ByteArray> = { 200 to it.toByteArray() }) {
         val out = FakeOut()
-        var engine: OnlineSpeech? = null
+        var engine: SoundSpeech? = null
         val texts = mutableListOf<String>()
         val waiting = mutableListOf<() -> Unit>()
         val notices = mutableListOf<Int>()
@@ -237,7 +307,7 @@ class OnlineSpeechTest {
             onNotice = { notices += it },
             appLanguage = { SpokenLanguage.ENGLISH },
             engineFactory = { listener: SpeechEngine.Listener ->
-                OnlineSpeech(listener, { account?.let { SpeechProvider.OPENROUTER to it } }, web.client, out) { waiting += it }.also { engine = it }
+                SoundSpeech(listener, OnlineSource({ account?.let { SpeechProvider.OPENROUTER to it } }, web.client), out) { waiting += it }.also { engine = it }
             },
             choice = { SpeechChoice(rate = speed) },
         )
@@ -449,8 +519,8 @@ class OnlineSpeechTest {
         idle()
         stage.reader.jump(5)
         idle()
-        assertEquals("two parts, asked for once", 2, stage.waiting.size)
         stage.fetch()
+        assertEquals("two parts, asked for once", 2, stage.texts.size)
         assertEquals(1, stage.out.played.size)
         assertTrue(stage.out.begin > 0f)
     }
@@ -485,7 +555,7 @@ class OnlineSpeechTest {
 
     @Test
     fun noMoreSoundIsKeptThanAllowed() {
-        val large = ByteArray(OnlineSpeech.MOST_BYTES - 10)
+        val large = ByteArray(SoundSpeech.MOST_BYTES - 10)
         val stage = Stage { 200 to large }
         stage.reader.start("m1", "main", "Nod", long)
         idle()
@@ -525,7 +595,7 @@ class OnlineSpeechTest {
             context = RuntimeEnvironment.getApplication(),
             onNotice = { notices += it },
             appLanguage = { SpokenLanguage.ENGLISH },
-            engineFactory = { OnlineSpeech(it, { SpeechProvider.OPENROUTER to SpeechAccount(key = "k", model = "m") }, client, FakeOut()) { job -> work += job } },
+            engineFactory = { SoundSpeech(it, OnlineSource({ SpeechProvider.OPENROUTER to SpeechAccount(key = "k", model = "m") }, client), FakeOut()) { job -> work += job } },
         )
         reader.start("m1", "main", "Nod", "Hello Ben.")
         repeat(4) {

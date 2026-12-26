@@ -54,8 +54,8 @@ android {
         applicationId = providers.gradleProperty("nod.applicationId").get()
         minSdk = 35
         targetSdk = 36
-        versionCode = 22
-        versionName = "0.21.0"
+        versionCode = 23
+        versionName = "0.22.0"
         // The ABIs that libgojni.so is built for. On any other the app could not start.
         ndk.abiFilters += listOf("arm64-v8a", "x86_64")
     }
@@ -78,7 +78,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.findByName("release")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             vcsInfo.include = false
         }
     }
@@ -153,6 +153,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.onnxruntime.android)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)

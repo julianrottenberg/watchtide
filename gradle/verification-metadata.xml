@@ -5,6 +5,9 @@
       <verify-signatures>true</verify-signatures>
       <keyring-format>armored</keyring-format>
       <key-servers enabled="false"/>
+      <ignored-keys>
+         <ignored-key id="E96373C25092C07A" reason="ONNX Runtime: revoked on the key servers, so its files are held by their checksums"/>
+      </ignored-keys>
       <trusted-keys>
          <trusted-key id="04543577D6A9CC626239C50C7ECBD740FF06AEB5">
             <trusting group="org.glassfish.jaxb"/>
@@ -1901,6 +1904,14 @@
          </artifact>
          <artifact name="icu4j-79.1.pom">
             <sha256 value="8586d64603f6d4bc62df87ef919a3c52d9c9f373d24e3abe3b727375d3d26178"/>
+         </artifact>
+      </component>
+      <component group="com.microsoft.onnxruntime" name="onnxruntime-android" version="1.23.2">
+         <artifact name="onnxruntime-android-1.23.2.aar">
+            <sha256 value="82048d1f462218adae4ba76477089ab0ba76093d84f733540066db1a8ba6b827" origin="Maven Central and Google's mirror of it, 2026-12-26; the signing key is revoked"/>
+         </artifact>
+         <artifact name="onnxruntime-android-1.23.2.pom">
+            <sha256 value="c0a71d517210cf71bb1fca22b5367b55073b8bdcc29f1054d716db8949b09021" origin="Maven Central and Google's mirror of it, 2026-12-26; the signing key is revoked"/>
          </artifact>
       </component>
       <component group="com.squareup" name="javapoet" version="1.13.0">

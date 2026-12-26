@@ -30,6 +30,10 @@ object Moments {
         twentyFour: Boolean? = null,
     ): String = parse(raw, zone)?.format(timeFormat(locale, twentyFour, seconds = true)).orEmpty()
 
+    /** Only the time: "18:00". */
+    fun time(at: Instant, words: DayWords, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =
+        at.atZone(zone).format(timeFormat(locale, words.twentyFour))
+
     /** For list rows: the time today, then "Yesterday", then the weekday, then the date. */
     fun short(
         raw: String?,

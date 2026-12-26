@@ -167,6 +167,10 @@
             </intent-filter>
         </receiver>
 
+        <!-- The alarm of a snoozed chat. Only the app's own PendingIntent starts it (APP-1). -->
+        <receiver
+            android:name=".notify.SnoozeReceiver"
+            android:exported="false" />
         <!-- The system delivers its protected app widget broadcasts to this non-exported receiver (APP-1). -->
         <receiver
             android:name=".widget.NodWidgetProvider"

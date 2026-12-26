@@ -40,7 +40,18 @@ internal fun NodPreferencesScreen(controller: NodController) {
     }
     SetupFrame(controller, stringResource(R.string.nod_behaviour_title)) { padding ->
         DeskBody(behaviour.desk, Modifier.padding(padding)) { preferences ->
-            SetupColumn(PaddingValues()) { Behaviour(behaviour, preferences) }
+            SetupColumn(PaddingValues()) {
+                Behaviour(behaviour, preferences)
+                SectionLabel(stringResource(R.string.nod_more))
+                Panel(padding = PaddingValues(vertical = 6.dp)) {
+                    SettingRow(R.drawable.ic_model, stringResource(R.string.models_title), stringResource(R.string.models_row)) {
+                        controller.open(Route.Setup(SetupPage.MODELS))
+                    }
+                    SettingRow(R.drawable.ic_memory, stringResource(R.string.memory_title), stringResource(R.string.memory_row)) {
+                        controller.open(Route.Setup(SetupPage.MEMORY))
+                    }
+                }
+            }
         }
     }
 }

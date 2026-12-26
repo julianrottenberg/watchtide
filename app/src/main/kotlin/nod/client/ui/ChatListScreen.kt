@@ -11,25 +11,37 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import nod.client.R
 import nod.client.logic.AskLogic
 import nod.client.logic.ChatUiLogic
@@ -205,7 +217,9 @@ private fun ChatList(controller: NodController, state: AppState) {
         items(asks, key = { "ask-${it.messageId}-${it.botId}" }) { ask ->
             AskTile(controller, ask, state.bots.firstOrNull { it.id == ask.botId })
         }
-        item(key = "nod") { NodTile(controller, words) }
+        item(key = "nod") {
+            ChatSwipe(controller, null, MaterialTheme.shapes.extraLarge) { NodTile(controller, words, it) }
+        }
         if (open.isNotEmpty()) {
             item(key = "open-tasks") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,7 +235,9 @@ private fun ChatList(controller: NodController, state: AppState) {
         }
         if (state.bots.isNotEmpty()) {
             item(key = "helpers") { SectionLabel(stringResource(R.string.helpers)) }
-            items(state.bots, key = { it.id }) { HelperRow(controller, it, words) }
+            items(state.bots, key = { it.id }) { bot ->
+                ChatSwipe(controller, bot.id, MaterialTheme.shapes.large) { HelperRow(controller, bot, words, it) }
+            }
         }
     }
 }
@@ -261,9 +277,39 @@ private fun AskTile(controller: NodController, ask: OpenAsk, bot: Bot?) {
     }
 }
 
+/** To the right the chat counts as read, or as unread again. To the left it comes back later. */
+@Composable
+private fun ChatSwipe(controller: NodController, botId: String?, shape: Shape, content: @Composable (Modifier) -> Unit) {
+    var snoozing by remember { mutableStateOf(false) }
+    val read = when {
+        // The copy on the phone does not know what the owner has read since.
+        controller.storedChatsAt != null -> null
+        controller.hasNews(botId) -> SwipeAction(R.drawable.ic_check, stringResource(R.string.swipe_read), stringResource(R.string.mark_read)) { controller.markRead(botId) }
+        else -> SwipeAction(R.drawable.ic_chats, stringResource(R.string.swipe_unread), stringResource(R.string.mark_unread)) { controller.markUnread(botId) }
+    }
+    SwipeRow(read, SwipeAction(R.drawable.ic_clock, stringResource(R.string.swipe_later), stringResource(R.string.snooze_title)) { snoozing = true }, shape, content)
+    if (snoozing) SnoozeSheet(controller, botId) { snoozing = false }
+}
+
+/** Until when the chat rests, in place of the time of its last message. */
+@Composable
+private fun SnoozedUntil(until: Long, words: DayWords, color: Color) {
+    val at = Moments.full(Instant.ofEpochMilli(until).toString(), words)
+    val label = stringResource(R.string.snooze_until, at)
+    val today = Instant.ofEpochMilli(until).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
+    Row(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_clock), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Text(if (today) Moments.time(Instant.ofEpochMilli(until), words) else at, style = MaterialTheme.typography.labelSmall, color = color)
+    }
+}
+
 /** Nod's own chat is the reason for the app, so it gets the large tile. */
 @Composable
-private fun NodTile(controller: NodController, words: DayWords) {
+private fun NodTile(controller: NodController, words: DayWords, modifier: Modifier) {
     val tones = MaterialTheme.tones
     val last = controller.messagesOf(null)?.messages?.lastOrNull()
     val working = controller.isWorking(null)
@@ -278,6 +324,7 @@ private fun NodTile(controller: NodController, words: DayWords) {
     }
     Surface(
         onClick = { controller.open(Route.Chat(null)) },
+        modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = tones.hero,
         contentColor = tones.onHero,
@@ -295,11 +342,16 @@ private fun NodTile(controller: NodController, words: DayWords) {
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = Moments.short(last?.createdAt, words),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tones.onHeroSoft,
-                    )
+                    val rests = controller.snoozed(null)
+                    if (rests != null) {
+                        SnoozedUntil(rests.until, words, tones.onHeroSoft)
+                    } else {
+                        Text(
+                            text = Moments.short(last?.createdAt, words),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tones.onHeroSoft,
+                        )
+                    }
                     if (news) NewsDot(stringResource(R.string.unread_indicator))
                 }
                 Text(
@@ -315,7 +367,7 @@ private fun NodTile(controller: NodController, words: DayWords) {
 }
 
 @Composable
-private fun HelperRow(controller: NodController, bot: Bot, words: DayWords) {
+private fun HelperRow(controller: NodController, bot: Bot, words: DayWords, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val working = controller.isWorking(bot.id)
     val news = controller.hasNews(bot.id)
@@ -328,8 +380,10 @@ private fun HelperRow(controller: NodController, bot: Bot, words: DayWords) {
     }
     Surface(
         onClick = { controller.open(Route.Chat(bot.id)) },
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = Color.Transparent,
+        // Opaque, so that what a swipe uncovers does not shine through.
+        color = colors.background,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 6.dp, vertical = 8.dp),
@@ -346,11 +400,16 @@ private fun HelperRow(controller: NodController, bot: Bot, words: DayWords) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = Moments.short(bot.lastMessageAt, words),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                    )
+                    val rests = controller.snoozed(bot.id)
+                    if (rests != null) {
+                        SnoozedUntil(rests.until, words, colors.onSurfaceVariant)
+                    } else {
+                        Text(
+                            text = Moments.short(bot.lastMessageAt, words),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                     if (news) NewsDot(stringResource(R.string.unread_indicator))
                 }
                 Text(

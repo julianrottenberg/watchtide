@@ -13,8 +13,12 @@
 ./kotlin/reflect/reflect.kotlin_builtins
 ./lib/arm64-v8a/libandroidx.graphics.path.so
 ./lib/arm64-v8a/libgojni.so
+./lib/arm64-v8a/libonnxruntime.so
+./lib/arm64-v8a/libonnxruntime4j_jni.so
 ./lib/x86_64/libandroidx.graphics.path.so
 ./lib/x86_64/libgojni.so
+./lib/x86_64/libonnxruntime.so
+./lib/x86_64/libonnxruntime4j_jni.so
 ./resources.arsc
 N: android=http://schemas.android.com/apk/res/android
   E: manifest
@@ -195,6 +199,9 @@ N: android=http://schemas.android.com/apk/res/android
                     A: android:name(0x01010003)="android.intent.action.BOOT_COMPLETED"
                   E: action
                     A: android:name(0x01010003)="android.intent.action.MY_PACKAGE_REPLACED"
+          E: receiver
+            A: android:name(0x01010003)="nod.client.notify.SnoozeReceiver"
+            A: android:exported(0x01010010)=false
           E: receiver
             A: android:label(0x01010001)=@string/app_name
             A: android:name(0x01010003)="nod.client.widget.NodWidgetProvider"

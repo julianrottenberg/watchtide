@@ -2,9 +2,10 @@ package nod.client.ui
 
 import android.view.ViewTreeObserver
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -48,20 +50,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,18 +75,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nod.client.R
-import nod.client.logic.AskLogic
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.runtime.rememberUpdatedState
-import nod.client.logic.ChatRow
-import androidx.lifecycle.compose.LifecycleStartEffect
 import nod.client.data.DraftStore
+import nod.client.logic.AskLogic
+import nod.client.logic.ChatRow
 import nod.client.logic.ChatRows
 import nod.client.logic.ChatUiLogic
 import nod.client.logic.ClipboardText
@@ -222,23 +224,33 @@ private fun ChatBar(controller: NodController, botId: String?, bot: Bot?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BarIcon(R.drawable.ic_arrow_back, stringResource(R.string.back_chats), onClick = controller::back)
-        ChatFace(controller, bot, mood, 40.dp, Modifier.padding(start = 2.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(
-                text = ClipboardText.mark(name, keepEmoji = true),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (line.isNotBlank()) {
+        // The face and the name lead to the settings of who is talked to, as in other chat apps.
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 56.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(onClickLabel = stringResource(R.string.chat_profile)) { controller.openProfile(botId) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ChatFace(controller, bot, mood, 40.dp, Modifier.padding(start = 2.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    text = ClipboardText.mark(line, keepEmoji = true),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = ClipboardText.mark(name, keepEmoji = true),
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
+                if (line.isNotBlank()) {
+                    Text(
+                        text = ClipboardText.mark(line, keepEmoji = true),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         BarIcon(R.drawable.ic_search, stringResource(R.string.search_messages), onClick = {
@@ -254,13 +266,19 @@ private enum class Confirm { RESET, RESTART }
 private fun ChatMenu(controller: NodController, botId: String?) {
     var open by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
+    var snoozing by remember { mutableStateOf(false) }
     val state = controller.appState
+    if (snoozing) SnoozeSheet(controller, botId) { snoozing = false }
     Box {
         BarIcon(R.drawable.ic_more_vert, stringResource(R.string.chat_menu), onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.medium) {
             MenuLine(R.drawable.ic_refresh, stringResource(R.string.refresh)) {
                 open = false
                 controller.refreshByHand()
+            }
+            MenuLine(R.drawable.ic_clock, stringResource(R.string.snooze_title)) {
+                open = false
+                snoozing = true
             }
             if (botId == null && state?.chatRecoveryTurnId != null) {
                 MenuLine(R.drawable.ic_play, stringResource(R.string.restart_context)) {

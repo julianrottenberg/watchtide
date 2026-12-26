@@ -2,6 +2,21 @@
 
 What each release of the app brings for the person who uses it. The door is named where it changed.
 
+## 0.22.0 (code 23)
+
+New
+- A tap on the name at the top of a chat opens the settings of that helper, or of Nod.
+- Swiping a chat to the right in the overview marks it as read, or as unread again. Swiping it to the left lets it come back later: in an hour, in three hours, in the evening or in the morning. Then it is unread again and a notification comes. The menu in a chat offers the same.
+- A voice in the app: loaded once (145 MB), it reads on the phone itself, without the internet and without cost, in ten voices.
+- Every speech service starts with a model and a voice, and the app fetches the voices to choose from. That now includes the many public ones of Fish Audio. A tap on a voice plays a sample.
+- The page says where the text goes, for OpenRouter also which company runs the model.
+
+Fixed
+- With a model such as Fish Audio's and no voice chosen, the voice changed within one answer. Now one voice reads all of it. Existing settings are put right by themselves.
+- When one of two open approvals in a chat was answered elsewhere, Android could take the notification of the other one away too. It stays now.
+
+The download is larger than before (about 80 MB), because the part that runs the voice is in the app.
+
 ## 0.21.0 (code 22)
 
 - Choosing a model has a search and a button for each provider, everywhere a model can be chosen: for Nod, scheduled work, backups, agents, schedules and tasks. The search takes names, IDs and providers, and "gpt5" finds "GPT-5".

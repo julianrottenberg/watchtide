@@ -90,11 +90,14 @@ internal interface SpeechEngine {
         fun onRange(utteranceId: String, start: Int) = Unit
     }
 
-    /** A service on the internet: it brings a voice of its own, and its sound can change speed while it plays. */
-    val online: Boolean get() = false
+    /** It makes a sound of its own, on the internet or in the app: that needs no voice of the phone, and it can change speed while it plays. */
+    val ownSound: Boolean get() = false
 
     /** The longest text for one part. */
     val maxText: Int get() = TextToSpeech.getMaxSpeechInputLength()
+
+    /** The longest first part: the shorter it is, the sooner something is heard. */
+    val firstText: Int get() = maxText
 
     /** The sound of this text is here or on its way, so reading it again costs nothing. */
     fun holds(text: String): Boolean = false
@@ -198,8 +201,8 @@ internal class AndroidSpeechEngine(
 }
 
 /**
- * Reads one answer at a time aloud, through the phone's speech engine or the online service the owner
- * set up. It keeps audio focus only while reading, uses only local voices of the phone's engine, and
+ * Reads one answer at a time aloud, through the phone's speech engine, the voice in the app or the
+ * online service the owner set up. It keeps audio focus only while reading, uses only local voices of the phone's engine, and
  * lets the engine go after a minute without use.
  */
 internal class ReadAloud(
@@ -406,7 +409,7 @@ internal class ReadAloud(
     private fun handleStart(gen: Int, utteranceId: String) {
         val index = partOf(gen, utteranceId) ?: return
         // A sound can begin in the middle of its part.
-        handlePlace(gen, utteranceId, if (index == at && engine?.online == true) letter else 0)
+        handlePlace(gen, utteranceId, if (index == at && engine?.ownSound == true) letter else 0)
     }
 
     private fun handlePlace(gen: Int, utteranceId: String, start: Int) {
@@ -421,7 +424,7 @@ internal class ReadAloud(
     private fun listen(letter: Int) {
         val (from, since) = begun ?: return
         val seconds = (now() - since) / 1000f * choice().rate
-        if (engine?.online == true || letter - from < ENOUGH_TO_TELL || seconds <= 0f) return
+        if (engine?.ownSound == true || letter - from < ENOUGH_TO_TELL || seconds <= 0f) return
         pace = ((letter - from) / seconds).coerceIn(SLOWEST_PACE, FASTEST_PACE)
     }
 
@@ -433,13 +436,13 @@ internal class ReadAloud(
     private fun place(): Int {
         val part = parts.getOrNull(at) ?: return 0
         val length = part.text.length
-        val heard = engine?.takeIf { it.online }?.heard()
+        val heard = engine?.takeIf { it.ownSound }?.heard()
         if (heard != null) {
             if (heard.seconds > 0f && length >= ENOUGH_TO_TELL) pace = (length / heard.seconds).coerceIn(SLOWEST_PACE, FASTEST_PACE)
             return part.start + (length * heard.part).toInt().coerceIn(0, length)
         }
         // Between two words the engine names, and with one that names none, time tells.
-        val since = letterSince?.takeIf { engine?.online == false }
+        val since = letterSince?.takeIf { engine?.ownSound == false }
         val further = if (since == null) 0f else (now() - since) / 1000f * choice().rate * pace
         return part.start + (letter + further.toInt()).coerceIn(0, length)
     }
@@ -475,12 +478,12 @@ internal class ReadAloud(
             inside = 0
         }
         val part = parts[index]
-        if (current.online && current.holds(part.text)) {
+        if (current.ownSound && current.holds(part.text)) {
             current.begin(inside)
         } else if (inside > 0) {
             // A part that is not there yet is asked for only from here on.
             val rest = part.text.substring(inside)
-            val pieces = if (current.online) SpokenText.partsShortFirst(rest, FIRST_ONLINE, current.maxText) else listOf(rest)
+            val pieces = if (current.ownSound) SpokenText.partsShortFirst(rest, current.firstText, current.maxText) else listOf(rest)
             val split = listOf(PlacedPart(part.start, part.text.substring(0, inside))) + SpokenText.placed(spoken, pieces, part.start + inside)
             parts = parts.take(index) + split + parts.drop(index + 1)
             index++
@@ -488,7 +491,7 @@ internal class ReadAloud(
         }
         // The parts handed over so far no longer count, and neither does the end of the stopped one.
         session++
-        waiting = current.online
+        waiting = current.ownSound
         say(current, index, inside)
     }
 
@@ -503,24 +506,24 @@ internal class ReadAloud(
         val current = engine ?: return
         if (!ready) return
         current.setRate(choice().rate)
-        if (reading == null || current.online || parts.isEmpty()) return
+        if (reading == null || current.ownSound || parts.isEmpty()) return
         goTo(current, parts[at].start + letter)
     }
 
     private fun speak(request: Request) {
         val current = engine ?: return
         current.setLanguage(request.language)
-        if (!current.online && !chooseVoice(current, request.language)) return abort(R.string.aloud_no_voice)
+        if (!current.ownSound && !chooseVoice(current, request.language)) return abort(R.string.aloud_no_voice)
         current.setRate(choice().rate)
-        val pieces = if (current.online) {
-            SpokenText.partsShortFirst(request.text, FIRST_ONLINE, current.maxText)
+        val pieces = if (current.ownSound) {
+            SpokenText.partsShortFirst(request.text, current.firstText, current.maxText)
         } else {
             SpokenText.parts(request.text, minOf(current.maxText, LONGEST_LOCAL))
         }
         // Something that must not be talked over, such as a call.
         if (pieces.isEmpty() || !requestFocus()) return abort(R.string.aloud_failed)
         registerNoisy()
-        waiting = current.online
+        waiting = current.ownSound
         spoken = request.text
         parts = SpokenText.placed(request.text, pieces)
         say(current, 0, 0)
@@ -677,9 +680,6 @@ internal class ReadAloud(
 
         /** Short parts, so another speed goes on near the same word even with an engine that never says where it is. */
         private const val LONGEST_LOCAL = 600
-
-        /** The first words come soon when the service has little to make before them. */
-        private const val FIRST_ONLINE = 250
 
         private fun appLanguageOf(context: Context): SpokenLanguage {
             val code = context.resources.configuration.locales[0].language

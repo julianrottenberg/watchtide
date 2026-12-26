@@ -14,7 +14,7 @@
     <string name="aloud_online_text">Natürlichere Stimmen, mit einem eigenen Schlüssel</string>
     <string name="aloud_speed_now">Tempo %1$s</string>
     <string name="aloud_speed_text">Gilt auch für Tondateien. Du kannst es ändern, während etwas läuft.</string>
-    <string name="online_note">Der Text jeder Antwort, die du dir vorlesen lässt, geht an diesen Dienst. Er läuft über die normale Verbindung des Telefons und nicht über dein Nod. Der Dienst rechnet mit dir ab. Codes und Bitten um eine Freigabe liest die App nie vor.</string>
+    <string name="online_note">Das läuft über die normale Verbindung des Telefons und nicht über dein Nod. Was der Dienst mit dem Text macht, steht in seinen Bedingungen, und er rechnet mit dir ab. Codes und Bitten um eine Freigabe liest die App nie vor.</string>
     <string name="online_service">Dienst</string>
     <string name="online_own">Dein eigener Server</string>
     <string name="online_openrouter">Viele Modelle mit einem Schlüssel, einige kostenlos</string>
@@ -56,4 +56,28 @@
     <string name="unread_first_text">Aus: Der Chat öffnet sich am Ende</string>
     <string name="new_from_here">Neu ab hier</string>
     <string name="search">Suchen</string>
+    <string name="online_route_title">Dein Text geht an %1$s</string>
+    <string name="online_route">Jede Antwort, die du dir vorlesen lässt, verlässt das Telefon und geht an %1$s.</string>
+    <string name="online_route_two">Jede Antwort, die du dir vorlesen lässt, verlässt das Telefon. Sie geht an %1$s und von dort an %2$s, wo das Modell läuft.</string>
+    <string name="online_voice_changes">Dieses Modell hat keine feste Stimme. Sie kann deshalb zwischen Abschnitten wechseln. Gib den Namen einer Stimme ein oder nimm ein Modell, das seine Stimmen nennt.</string>
+    <string name="online_free">Kostenlos</string>
+    <string name="choice_type">Namen eingeben</string>
+    <string name="aloud_local">Eine Stimme in Watchtide</string>
+    <string name="aloud_local_text">Natürlicher als die meisten Stimmen des Telefons und nach dem Laden ohne Internet</string>
+    <string name="local_private">Diese Stimme läuft auf dem Telefon. Kein Text verlässt es, und sie kostet nichts.</string>
+    <string name="local_offer">Die App lädt die Stimme einmal, %1$s von huggingface.co. Hugging Face sieht dabei deine Internetadresse, aber nichts von dem, was du liest. Am besten geht es im WLAN.</string>
+    <string name="local_metered">Dein Telefon führt diese Verbindung als eine mit begrenzten Daten.</string>
+    <string name="local_load">Stimme laden (%1$s)</string>
+    <string name="local_resume">Weiter laden</string>
+    <string name="local_loading">%1$s von %2$s</string>
+    <string name="local_stop">Anhalten</string>
+    <string name="local_voice">Stimme</string>
+    <string name="local_woman">Frau %1$d</string>
+    <string name="local_man">Mann %1$d</string>
+    <string name="local_delete">Stimme vom Telefon löschen (%1$s)</string>
+    <string name="local_no_space">Auf dem Telefon ist nicht genug Platz frei.</string>
+    <string name="local_load_failed">Das Laden ist abgebrochen. Beim nächsten Mal geht es dort weiter.</string>
+    <string name="local_load_wrong">Was ankam, ist nicht die erwartete Stimme. Die App hat es verworfen.</string>
+    <string name="local_missing">Lade zuerst die Stimme, in den Einstellungen unter \"Vorlesen\".</string>
+    <string name="local_failed">Die Stimme in der App konnte das nicht vorlesen.</string>
 </resources>

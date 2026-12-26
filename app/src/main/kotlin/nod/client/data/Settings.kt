@@ -101,6 +101,9 @@ enum class LockAfter(val wire: String, val millis: Long) {
     }
 }
 
+/** Who reads aloud: the phone's own speech, the voice in the app, or a service on the internet. */
+enum class ReadingSource { PHONE, LOCAL, ONLINE }
+
 /** How fast an answer is read aloud and a sound file is played. */
 enum class ReadingSpeed(val wire: String, val rate: Float) {
     SLOWEST("0.6", 0.6f),
@@ -161,6 +164,10 @@ data class AppSettings(
     val aloudSpeed: ReadingSpeed = ReadingSpeed.NORMAL,
     /** On: a service on the internet reads, with the owner's own key. Off: the phone does. */
     val aloudOnline: Boolean = false,
+
+    /** The voice in the app reads, unless [aloudOnline]. */
+    val aloudLocal: Boolean = false,
+    val aloudLocalVoice: Int = 0,
     val aloudProvider: SpeechProvider = SpeechProvider.OPENROUTER,
     val aloudAccounts: Map<SpeechProvider, SpeechAccount> = emptyMap(),
     /** A chat with unread answers opens at the first of them instead of at its end. */
@@ -168,6 +175,9 @@ data class AppSettings(
     /** Apps that may read notifications and that the owner lets read Nod's words as well: package and signer (ACT-5). */
     val trustedReaders: Set<String> = emptySet(),
 ) {
+    val aloudSource: ReadingSource
+        get() = if (aloudOnline) ReadingSource.ONLINE else if (aloudLocal) ReadingSource.LOCAL else ReadingSource.PHONE
+
     /** The service that reads aloud, as far as the owner set it up. */
     val aloudAccount: SpeechAccount get() = aloudAccounts[aloudProvider] ?: SpeechAccount()
 
@@ -257,6 +267,8 @@ object SettingsCodec {
         .put("aloudEnglish", settings.aloudEnglish)
         .put("aloudSpeed", settings.aloudSpeed.wire)
         .put("aloudOnline", settings.aloudOnline)
+        .put("aloudLocal", settings.aloudLocal)
+        .put("aloudLocalVoice", settings.aloudLocalVoice)
         .put("aloudProvider", settings.aloudProvider.wire)
         .put("aloudAccounts", encodeAccounts(settings.aloudAccounts))
         .put("unreadFirst", settings.unreadFirst)
@@ -271,6 +283,7 @@ object SettingsCodec {
                     .put("key", account.key)
                     .put("model", account.model)
                     .put("voice", account.voice)
+                    .put("voiceName", account.voiceName)
                     .put("address", account.address)
                     .put("format", account.format)
                     .put("maxText", account.maxText),
@@ -288,6 +301,7 @@ object SettingsCodec {
                     key = json.optString("key", ""),
                     model = json.optString("model", ""),
                     voice = json.optString("voice", ""),
+                    voiceName = json.optString("voiceName", ""),
                     address = json.optString("address", ""),
                     format = json.optString("format", "mp3"),
                     maxText = json.optInt("maxText", SpeechApi.LONGEST_PART).coerceIn(1, SpeechApi.LONGEST_PART),
@@ -333,6 +347,8 @@ object SettingsCodec {
             aloudEnglish = json.optString("aloudEnglish", ""),
             aloudSpeed = ReadingSpeed.fromWire(json.optString("aloudSpeed", "")),
             aloudOnline = json.optBoolean("aloudOnline", false),
+            aloudLocal = json.optBoolean("aloudLocal", false),
+            aloudLocalVoice = json.optInt("aloudLocalVoice", 0),
             aloudProvider = SpeechProvider.fromWire(json.optString("aloudProvider", "")) ?: SpeechProvider.OPENROUTER,
             aloudAccounts = decodeAccounts(json.optJSONObject("aloudAccounts")),
             unreadFirst = json.optBoolean("unreadFirst", true),

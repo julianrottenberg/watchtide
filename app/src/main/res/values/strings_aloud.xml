@@ -14,7 +14,7 @@
     <string name="aloud_online_text">More natural voices, with a key of your own</string>
     <string name="aloud_speed_now">Speed %1$s</string>
     <string name="aloud_speed_text">Also for sound files. You can change it while something plays.</string>
-    <string name="online_note">The text of every answer you have read aloud goes to this service, over the phone\'s own connection and not through your Nod. The service bills you for it. Codes and requests for approval are never read.</string>
+    <string name="online_note">It uses the phone\'s own connection and not your Nod. What the service does with the text is up to its terms, and it bills you. Codes and requests for approval are never read.</string>
     <string name="online_service">Service</string>
     <string name="online_own">Your own server</string>
     <string name="online_openrouter">Many models with one key, some of them free</string>
@@ -56,4 +56,28 @@
     <string name="unread_first_text">Off: a chat opens at its end</string>
     <string name="new_from_here">New from here</string>
     <string name="search">Search</string>
+    <string name="online_route_title">Your text goes to %1$s</string>
+    <string name="online_route">Every answer you have read aloud leaves the phone and is sent to %1$s.</string>
+    <string name="online_route_two">Every answer you have read aloud leaves the phone. It is sent to %1$s, and from there to %2$s, which runs the model.</string>
+    <string name="online_voice_changes">This model has no fixed voice, so it may change between sections. Type the name of a voice, or choose a model that lists its voices.</string>
+    <string name="online_free">Free</string>
+    <string name="choice_type">Type a name</string>
+    <string name="aloud_local">A voice in Watchtide</string>
+    <string name="aloud_local_text">More natural than most phone voices, without the internet once it is loaded</string>
+    <string name="local_private">This voice runs on the phone. No text leaves it, and it costs nothing.</string>
+    <string name="local_offer">The voice is loaded once, %1$s from huggingface.co. Hugging Face sees your internet address, but nothing you read. Wi-Fi is best.</string>
+    <string name="local_metered">Your phone counts data on this connection as limited.</string>
+    <string name="local_load">Load the voice (%1$s)</string>
+    <string name="local_resume">Go on loading</string>
+    <string name="local_loading">%1$s of %2$s</string>
+    <string name="local_stop">Pause</string>
+    <string name="local_voice">Voice</string>
+    <string name="local_woman">Woman %1$d</string>
+    <string name="local_man">Man %1$d</string>
+    <string name="local_delete">Delete the voice from the phone (%1$s)</string>
+    <string name="local_no_space">There is not enough free space on the phone.</string>
+    <string name="local_load_failed">Loading broke off. It goes on from there the next time.</string>
+    <string name="local_load_wrong">What came is not the expected voice, so the app threw it away.</string>
+    <string name="local_missing">Load the voice first, in the settings under \"Read aloud\".</string>
+    <string name="local_failed">The voice in the app could not read this.</string>
 </resources>

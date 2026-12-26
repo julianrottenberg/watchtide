@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
@@ -56,6 +57,7 @@ import nod.client.data.ColorChoice
 import nod.client.data.DraftStore
 import nod.client.data.LockAfter
 import nod.client.data.NotificationContent
+import nod.client.data.ReadingSource
 import nod.client.data.NotificationMode
 import nod.client.data.OutboxStore
 import nod.client.data.OutgoingFiles
@@ -69,14 +71,6 @@ import nod.client.data.StoredChats
 import nod.client.data.ThemeChoice
 import nod.client.data.VoiceFile
 import nod.client.data.validHostname
-import nod.client.logic.PendingShare
-import nod.client.logic.QuickReplyLogic
-import nod.client.logic.ShareLogic
-import nod.client.logic.SharedItems
-import nod.client.logic.ShortcutRequest
-import nod.client.logic.StagedFile
-import nod.client.logic.FoundEverywhere
-import nod.client.logic.SearchLogic
 import nod.client.logic.ActivityLogic
 import nod.client.logic.AppLogic
 import nod.client.logic.ArtifactBrowserLogic
@@ -85,20 +79,34 @@ import nod.client.logic.ChatLogic
 import nod.client.logic.ChatUiLogic
 import nod.client.logic.ConnectionLogic
 import nod.client.logic.ConnectionState
+import nod.client.logic.DayWords
 import nod.client.logic.EmptyFileException
+import nod.client.logic.FoundEverywhere
 import nod.client.logic.LiveEvent
 import nod.client.logic.LiveState
 import nod.client.logic.LiveStream
+import nod.client.logic.Moments
+import nod.client.logic.NotificationRouting
 import nod.client.logic.Outbox
-import nod.client.logic.SecondLook
 import nod.client.logic.OutgoingMessage
 import nod.client.logic.OwnPage
 import nod.client.logic.OwnPageLink
 import nod.client.logic.OwnPages
+import nod.client.logic.PendingShare
 import nod.client.logic.QuestionAnswer
+import nod.client.logic.QuickReplyLogic
+import nod.client.logic.SearchLogic
+import nod.client.logic.SecondLook
 import nod.client.logic.SeenLogic
+import nod.client.logic.ShareLogic
+import nod.client.logic.SharedItems
+import nod.client.logic.ShortcutRequest
+import nod.client.logic.Snooze
+import nod.client.logic.SnoozeLogic
 import nod.client.logic.SpokenLanguage
 import nod.client.logic.SpokenText
+import nod.client.logic.StagedFile
+import nod.client.logic.TaskTap
 import nod.client.logic.UploadedAttachment
 import nod.client.logic.mergeLatestPage
 import nod.client.markdown.artifactTarget
@@ -111,19 +119,19 @@ import nod.client.model.MessageReaction
 import nod.client.model.ModelParser
 import nod.client.model.ScheduleIdea
 import nod.client.model.ServerInfo
-import nod.client.notify.LiveTask
-import nod.client.logic.TaskTap
 import nod.client.net.ApiException
-import nod.client.net.NodApiClient
 import nod.client.net.NetCall
+import nod.client.net.NodApiClient
 import nod.client.net.PhoneKey
-import nod.client.net.Tunnels
-import nod.client.net.WAY_REFUSED
 import nod.client.net.RawMessagePage
 import nod.client.net.TlsProxyTransport
-import nod.client.notify.SignInAlert
+import nod.client.net.Tunnels
+import nod.client.net.WAY_REFUSED
+import nod.client.notify.LiveTask
 import nod.client.notify.NotificationPoster
 import nod.client.notify.NotificationScheduler
+import nod.client.notify.SignInAlert
+import nod.client.notify.Snoozes
 import nod.client.ts.NetworkWatch
 import nod.client.ts.TailscaleManager
 import nod.client.ts.TailscaleNode
@@ -270,10 +278,10 @@ class NodController(application: Application) : AndroidViewModel(application) {
         context = context,
         onNotice = { notice = text(it) },
         engineFactory = { listener ->
-            speechEngines?.invoke(listener) ?: if (settings?.aloudOnline == true) {
-                OnlineSpeech(listener, { settings?.let { it.aloudProvider to it.aloudAccount } }, onlineVoice.client)
-            } else {
-                AndroidSpeechEngine(context, listener, settings?.aloudEngine.orEmpty())
+            speechEngines?.invoke(listener) ?: when (settings?.aloudSource) {
+                ReadingSource.ONLINE -> SoundSpeech(listener, OnlineSource({ settings?.let { it.aloudProvider to it.aloudAccount } }, onlineVoice.client))
+                ReadingSource.LOCAL -> localVoice.engine(listener) { settings?.aloudLocalVoice ?: 0 }
+                else -> AndroidSpeechEngine(context, listener, settings?.aloudEngine.orEmpty())
             }
         },
         choice = {
@@ -286,6 +294,9 @@ class NodController(application: Application) : AndroidViewModel(application) {
 
     /** Setting up the service that reads aloud over the internet. */
     internal val onlineVoice = OnlineVoice(this)
+
+    /** Loading the voice that lives in the app. */
+    internal val localVoice = LocalVoiceSetup(this, application)
 
     var files by mutableStateOf<List<Artifact>?>(null)
 
@@ -388,13 +399,15 @@ class NodController(application: Application) : AndroidViewModel(application) {
             // An earlier run may have died before it could take the chats away.
             if (!sampleMode && !(current.isValid() && current.keepChats)) runCatching { keeper.archive.delete() }
             val stored = if (!sampleMode && current.isValid() && current.keepChats) keeper.archive.load() else null
+            // What came due while the app was stopped shows now.
+            if (!sampleMode && current.isValid()) runCatching { Snoozes.ring(context) }
             InitialData(loaded, seenStore.load(), waiting, stored)
         }
         val loaded = initial.settings
         val current = settings ?: loaded
         // Whether Nod got them is open. If it did, the next refresh takes them away again.
         if (!sampleMode && current.isValid()) outbox = initial.outbox.map { it.copy(error = text(R.string.app_closed)) } + outbox
-        if (settings == null) settings = loaded
+        if (settings == null) settings = onlineVoice.repaired(loaded)
         if (settingsLost) notice = text(R.string.settings_unreadable)
         initial.stored?.takeIf { appState == null && !liveAnswered }?.let { stored ->
             appState = stored.state
@@ -503,11 +516,16 @@ class NodController(application: Application) : AndroidViewModel(application) {
         reader.rateChanged()
     }
 
-    /** The phone reads, or a service on the internet does. */
-    fun readOnline(online: Boolean) {
-        if (settings?.aloudOnline == online) return
+    fun readWith(source: ReadingSource) {
+        if (settings?.aloudSource == source) return
         reader.forgetEngine()
-        setHome { it.copy(aloudOnline = online) }
+        setHome { it.copy(aloudOnline = source == ReadingSource.ONLINE, aloudLocal = source == ReadingSource.LOCAL) }
+        if (source == ReadingSource.ONLINE) settings?.let { onlineVoice.choose(it.aloudProvider) }
+    }
+
+    fun chooseLocalVoice(number: Int) {
+        stopReading()
+        setHome { it.copy(aloudLocalVoice = number) }
     }
 
     internal fun stopReadingIfGone() {
@@ -831,6 +849,8 @@ class NodController(application: Application) : AndroidViewModel(application) {
         }
         unread.refreshed()
         stopReadingIfGone()
+        val here = state.bots.mapTo(mutableSetOf(NotificationRouting.chatKeyOf(null))) { NotificationRouting.chatKeyOf(it.id) }
+        if (!here.containsAll(Snoozes.marks.keys)) diskScope.launch { Snoozes.keepOnly(context, here) }
         val widgetRound = NodWidget.round
         if (!sampleMode) ioScope.launch { NodWidget.update(context, state, round = widgetRound) }
     }
@@ -1052,8 +1072,12 @@ class NodController(application: Application) : AndroidViewModel(application) {
         val current = settings ?: return
         // Without the constant connection nothing would keep it fresh.
         if (mode != NotificationMode.INSTANT) LiveTask.unfollow(context)
+        // Also when the choice cannot be written down.
+        diskScope.launch { runCatching { Snoozes.keepWordsIfAllowed(context, content) } }
         saveSoon(current.copy(notificationMode = mode, notificationContent = content)) {
             NotificationScheduler(context).apply(mode)
+            // Once more: a check may have kept a new line while the old choice still stood.
+            diskScope.launch { runCatching { Snoozes.keepWordsIfAllowed(context, content) } }
             notificationsApplied++
         }
     }
@@ -1145,6 +1169,17 @@ class NodController(application: Application) : AndroidViewModel(application) {
 
     // Reading a chat
 
+    /** Who the owner talks to: a helper's own page, or how Nod itself behaves. */
+    fun openProfile(botId: String?) {
+        val bot = appState?.bots?.firstOrNull { it.id == botId }
+        when {
+            // The copy on the phone lacks parts of a helper, and saving it would lose them.
+            storedChatsAt != null || appState == null -> notice = text(R.string.chat_profile_offline)
+            botId == null -> open(Route.Setup(SetupPage.NOD))
+            bot != null -> setup.helpers.openHelper(bot)
+        }
+    }
+
     fun messagesOf(botId: String?, focusMessageId: String? = null): ChatPage? {
         val page = pages[if (focusMessageId != null) focusKey(focusMessageId) else DraftStore.chatKey(botId)] ?: return null
         if (page.messages.none { it.cardAnswer || it.id in dismissedIds }) return page
@@ -1160,7 +1195,54 @@ class NodController(application: Application) : AndroidViewModel(application) {
 
     fun activityLine(botId: String?): String? = ActivityLogic.lineFor(activity, botId)
 
+    /** The time a chat was put away until, as long as it has not come. */
+    internal fun snoozed(botId: String?): Snooze? = Snoozes.marks[NotificationRouting.chatKeyOf(botId)]?.takeUnless { it.due }
+
+    /** The chat rests until [until] and then counts as unread again, with a notification. */
+    fun snooze(botId: String?, until: Instant) {
+        val bot = botId?.let { id -> appState?.bots?.firstOrNull { it.id == id } }
+        val line = if (bot != null) bot.lastMessageText else messagesOf(null)?.messages?.lastOrNull { it.isAssistant }?.let(ChatUiLogic::messagePreview).orEmpty()
+        val chosen = settings?.notificationContent ?: NotificationContent.HIDDEN
+        markSeen(botId)
+        mark(botId) { key ->
+            val words = Snoozes.mayKeepText(context, chosen)
+            Snoozes.set(context, key, SnoozeLogic.snoozed(until, if (words) bot?.name.orEmpty() else "", if (words) line else ""))
+            NotificationPoster.clearMessages(context, key)
+        }
+        notice = if (settings?.notificationMode == NotificationMode.OFF) {
+            text(R.string.snoozed_off)
+        } else if (hasNotificationPermission(context)) {
+            val words = DayWords(text(R.string.today), text(R.string.yesterday), text(R.string.tomorrow), DateFormat.is24HourFormat(context))
+            context.getString(R.string.snoozed_notice, Moments.full(until.toString(), words))
+        } else {
+            text(R.string.snoozed_no_permission)
+        }
+    }
+
+    fun unsnooze(botId: String?) = mark(botId) { Snoozes.set(context, it, null) }
+
+    /** No dot and no message in the shade. An approval or a question stays there until it is answered. */
+    fun markRead(botId: String?) {
+        markSeen(botId)
+        mark(botId) { key ->
+            Snoozes.opened(context, key)
+            NotificationPoster.clearMessages(context, key)
+        }
+    }
+
+    fun markUnread(botId: String?) = mark(botId) { Snoozes.set(context, it, SnoozeLogic.unread) }
+
+    /** Off the main thread, because the file and the notifications need the key store. */
+    private fun mark(botId: String?, change: (String) -> Unit) {
+        val key = NotificationRouting.chatKeyOf(botId)
+        diskScope.launch { runCatching { change(key) } }
+    }
+
+    internal fun chatOpened(chatKey: String) = Snoozes.opened(context, chatKey)
+
     fun hasNews(botId: String?): Boolean {
+        // One that was put away counts as read until its time has come, whatever arrives.
+        Snoozes.marks[NotificationRouting.chatKeyOf(botId)]?.let { return it.due }
         if (storedChatsAt != null) return false
         val state = appState ?: return false
         val key = DraftStore.chatKey(botId)

@@ -29,6 +29,8 @@ data class SpeechAccount(
     val key: String = "",
     val model: String = "",
     val voice: String = "",
+    /** What the service calls that voice, for the settings page. */
+    val voiceName: String = "",
     /** Only for a server of the owner's own. */
     val address: String = "",
     /** What the chosen model sends, and the longest text it takes. */
@@ -196,12 +198,53 @@ object SpeechApi {
 
     // Models and voices
 
+    /** What a service starts with, so that a key is all it needs. Null for a server of the owner's own. */
+    fun usual(provider: SpeechProvider, language: SpokenLanguage): SpeechAccount? {
+        val model = when (provider) {
+            SpeechProvider.OPENROUTER -> FishVoices.MODEL
+            // The voices belong to the account there, so they come with the key.
+            SpeechProvider.ELEVENLABS -> "eleven_multilingual_v2"
+            SpeechProvider.MINIMAX, SpeechProvider.MISTRAL -> knownModels(provider).first().id
+            SpeechProvider.OWN -> return null
+        }
+        val voice = when (provider) {
+            SpeechProvider.OPENROUTER -> FishVoices.usual(language)
+            else -> sorted(knownModels(provider).firstOrNull()?.voices.orEmpty(), language).firstOrNull()
+        }
+        return SpeechAccount(model = model, voice = voice?.id.orEmpty(), voiceName = voice?.name.orEmpty())
+    }
+
+    /** A model that makes up its voice gets a fixed one, or it would change from part to part. */
+    fun steady(provider: SpeechProvider, account: SpeechAccount, language: SpokenLanguage): SpeechAccount {
+        if (provider != SpeechProvider.OPENROUTER || !FishVoices.madeBy(account.model) || account.voice.isNotEmpty()) return account
+        val voice = FishVoices.usual(language)
+        return account.copy(voice = voice.id, voiceName = voice.name)
+    }
+
+    /** Whether nothing holds the voice, so it may sound different from part to part. */
+    fun mayChangeVoice(provider: SpeechProvider, account: SpeechAccount): Boolean =
+        provider == SpeechProvider.OPENROUTER && account.model.isNotEmpty() && account.voice.isEmpty()
+
+    /** Who runs the model behind OpenRouter: the text goes there too. */
+    fun maker(model: String): String {
+        val name = model.substringBefore('/', "")
+        return makers[name] ?: name.split('-').joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
+    }
+
+    private val makers = mapOf(
+        "fish-audio" to FishVoices.MAKER, "openai" to "OpenAI", "x-ai" to "xAI", "elevenlabs" to "ElevenLabs", "minimax" to "MiniMax",
+        "mistralai" to "Mistral", "assemblyai" to "AssemblyAI", "heygen" to "HeyGen", "stepfun" to "StepFun", "bytedance-seed" to "ByteDance",
+        "resembleai" to "Resemble AI", "canopylabs" to "Canopy Labs",
+    )
+
     /** The question for the list of models, or null where the app knows them. */
     fun modelsRequest(provider: SpeechProvider, account: SpeechAccount): SpeechRequest? = when (provider) {
         // Public: the key does not go along.
         SpeechProvider.OPENROUTER -> SpeechRequest("https://${provider.host}/api/v1/audio/speech/models")
         SpeechProvider.ELEVENLABS -> account.key.ifEmpty { null }
             ?.let { SpeechRequest("https://${provider.host}/v1/models", mapOf("xi-api-key" to it)) }
+        // Many of them can say what they have. Where one cannot, the name is typed.
+        SpeechProvider.OWN -> address(account.address)?.let { SpeechRequest("$it/models", bearer(account)) }
         else -> null
     }
 
@@ -214,7 +257,11 @@ object SpeechApi {
     fun models(provider: SpeechProvider, reply: SpeechReply): List<SpeechModel> {
         problem(provider, reply)?.let { throw SpeechException(it) }
         val found = runCatching {
-            if (provider == SpeechProvider.OPENROUTER) openRouterModels(reply) else elevenModels(reply)
+            when (provider) {
+                SpeechProvider.OPENROUTER -> openRouterModels(reply)
+                SpeechProvider.OWN -> ownModels(reply)
+                else -> elevenModels(reply)
+            }
         }.getOrNull()
         if (found.isNullOrEmpty()) throw SpeechException(SpeechProblem.SOUND)
         return found.distinctBy { it.id }.take(MOST_ENTRIES)
@@ -233,12 +280,20 @@ object SpeechApi {
             SpeechModel(
                 id = id,
                 name = model.optString("name").ifEmpty { id }.take(NAME_LENGTH),
-                voices = strings(voice?.optJSONArray("values")).filter { it.length <= ID_LENGTH }.distinct().take(MOST_ENTRIES).map { SpeechVoice(it, it.substringBefore(':')) },
+                voices = strings(voice?.optJSONArray("values")).filter { it.length <= ID_LENGTH }.distinct().take(MOST_ENTRIES).map { id -> mistralVoices.firstOrNull { it.id == id } ?: SpeechVoice(id, id.substringBefore(':')) },
                 format = format,
                 maxText = if (limit > 0) minOf(limit, LONGEST_PART) else LONGEST_PART,
                 freeVoice = voice?.optString("type") != "enum",
             )
         }
+
+    /** The list of a server like OpenAI's also names models that do not speak. Those that sound like it come first. */
+    private fun ownModels(reply: SpeechReply): List<SpeechModel> =
+        objects(json(reply)?.optJSONArray("data")).map { it.optString("id") }.filter { it.length in 1..ID_LENGTH }
+            .map { SpeechModel(it, it, freeVoice = true) }
+            .sortedByDescending { speaking.containsMatchIn(it.id.lowercase()) }
+
+    private val speaking = Regex("tts|speech|voice|kokoro|piper|orpheus|chatterbox|voxtral")
 
     private fun elevenModels(reply: SpeechReply): List<SpeechModel> {
         val list = runCatching { JSONArray(reply.body.toString(Charsets.UTF_8)) }.getOrNull()
@@ -249,7 +304,10 @@ object SpeechApi {
     }
 
     /** The question for the voices, or null where they come with the models. */
-    fun voicesRequest(provider: SpeechProvider, account: SpeechAccount): SpeechRequest? = when {
+    fun voicesRequest(provider: SpeechProvider, account: SpeechAccount, language: SpokenLanguage): SpeechRequest? = when {
+        // Public: the key of OpenRouter does not go there.
+        provider == SpeechProvider.OPENROUTER -> if (FishVoices.madeBy(account.model)) FishVoices.request(language) else null
+        provider == SpeechProvider.OWN -> address(account.address)?.let { SpeechRequest("$it/audio/voices", bearer(account)) }
         account.key.isEmpty() -> null
         provider == SpeechProvider.ELEVENLABS ->
             SpeechRequest("https://${provider.host}/v2/voices?page_size=100&include_total_count=false", mapOf("xi-api-key" to account.key))
@@ -258,9 +316,11 @@ object SpeechApi {
         else -> null
     }
 
-    fun voices(provider: SpeechProvider, reply: SpeechReply): List<SpeechVoice> {
+    fun voices(provider: SpeechProvider, reply: SpeechReply, language: SpokenLanguage): List<SpeechVoice> {
         problem(provider, reply)?.let { throw SpeechException(it) }
         val json = json(reply) ?: throw SpeechException(SpeechProblem.SOUND)
+        if (provider == SpeechProvider.OPENROUTER) return FishVoices.read(json, language)
+        if (provider == SpeechProvider.OWN) return ownVoices(json.optJSONArray("voices"))
         if (provider == SpeechProvider.ELEVENLABS) {
             return objects(json.optJSONArray("voices")).mapNotNull { voice ->
                 val id = voice.optString("voice_id").takeIf { idPattern.matches(it) } ?: return@mapNotNull null
@@ -274,6 +334,25 @@ object SpeechApi {
             SpeechVoice(id, voice.optString("voice_name").ifEmpty { id }.take(NAME_LENGTH), id)
         }
     }
+
+    /** Some servers name their voices with a word, others with an object. */
+    private fun ownVoices(array: JSONArray?): List<SpeechVoice> = List(array?.length() ?: 0) { index ->
+        val described = array?.optJSONObject(index) ?: return@List array?.optString(index).orEmpty().let { SpeechVoice(it, it) }
+        val id = described.optString("id").ifEmpty { described.optString("voice_id") }.ifEmpty { described.optString("name") }
+        SpeechVoice(id, described.optString("name").ifEmpty { id }.take(NAME_LENGTH), described.optString("language").take(NAME_LENGTH))
+    }.filter { it.id.length in 1..ID_LENGTH }
+
+    /** What is ready to use comes first, then models with voices of the owner's language. */
+    fun ordered(models: List<SpeechModel>, language: SpokenLanguage): List<SpeechModel> =
+        models.sortedByDescending { model ->
+            when {
+                model.id == FishVoices.MODEL -> 2
+                FishVoices.madeBy(model.id) || model.voices.any { speaks(it, language) } -> 1
+                else -> 0
+            }
+        }
+
+    fun isFree(model: String): Boolean = model.endsWith(":free")
 
     /** The voices of the owner's language first, then English ones, each group in the service's own order. */
     fun sorted(voices: List<SpeechVoice>, language: SpokenLanguage): List<SpeechVoice> {

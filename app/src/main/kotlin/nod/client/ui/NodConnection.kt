@@ -250,8 +250,10 @@ class NodConnection(private val controller: NodController) {
 
     /** What was shown and noted of one server means nothing on the next. */
     private suspend fun forgetNotifications() = withContext(Dispatchers.IO) {
-        context.getSystemService(NotificationManager::class.java)?.cancelAll()
         nod.client.notify.AlertStore(context).clear()
+        nod.client.notify.Snoozes.clear(context)
+        // Last, so it also takes what an alarm showed in the meantime.
+        context.getSystemService(NotificationManager::class.java)?.cancelAll()
     }
 
     private companion object {

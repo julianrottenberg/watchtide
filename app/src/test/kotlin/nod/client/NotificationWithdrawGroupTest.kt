@@ -259,7 +259,7 @@ class NotificationWithdrawGroupTest {
         )
         NotificationPoster.withdraw(context, oneLeft.withdraw)
         assertEquals(1, childNotifications(tag).size)
-        assertEquals(0, summaryNotifications(tag).size)
+        assertEquals("cancelled now, Android would take the last child along", 1, summaryNotifications(tag).size)
 
         val noneLeft = NotificationLogic.decide(
             oneLeft.next.copy(postedItems = listOf(PostedItem(NotificationKind.APPROVAL, "ap2", NotificationLogic.MAIN_CHAT))),

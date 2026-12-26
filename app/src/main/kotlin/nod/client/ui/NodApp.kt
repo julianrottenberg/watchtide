@@ -182,7 +182,10 @@ fun NodApp(
             VisibleChat.show(key)
             try {
                 // The first time, this makes and saves the install's tag key: off the main thread.
-                withContext(Dispatchers.IO) { NotificationPoster.clearChat(context, key) }
+                withContext(Dispatchers.IO) {
+                    NotificationPoster.clearChat(context, key)
+                    controller.chatOpened(key)
+                }
                 kotlinx.coroutines.awaitCancellation()
             } finally {
                 VisibleChat.hide(key)

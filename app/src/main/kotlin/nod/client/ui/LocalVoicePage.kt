@@ -1,5 +1,6 @@
 package nod.client.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,6 +57,31 @@ internal fun LocalVoiceSection(controller: NodController, settings: AppSettings)
             }
         }
     }
+    Origin()
+}
+
+/** Which voice this is, who made it, and where the files come from. Shown before the loading and after it. */
+@Composable
+private fun Origin() {
+    val ask = LocalLinkAsker.current
+    SectionLabel(stringResource(R.string.local_origin))
+    Panel {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Fact(R.string.local_origin_model, stringResource(R.string.local_origin_model_text, VoicePack.NAME, VoicePack.MAKER, VoicePack.LICENCE))
+            Fact(R.string.local_origin_files, stringResource(R.string.local_origin_files_text, VoicePack.HOST))
+            Fact(R.string.local_origin_check, stringResource(R.string.local_origin_check_text))
+            Column {
+                QuietButton(stringResource(R.string.local_origin_maker_page), onClick = { ask(VoicePack.MAKER_PAGE) }, flush = true)
+                QuietButton(stringResource(R.string.local_origin_files_page), onClick = { ask(VoicePack.FILES_PAGE) }, flush = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact(@StringRes title: Int, text: String) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

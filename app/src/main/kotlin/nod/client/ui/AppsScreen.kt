@@ -182,7 +182,7 @@ private fun AppCard(controller: NodController, app: AppConnection, line: String,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AppSign(controller, app.name, app.logo, 44.dp)
+            AppSign(controller, app.slug, app.name, app.logo, 44.dp, account = app.connectionId)
             Column(Modifier.weight(1f)) {
                 Text(app.name, style = MaterialTheme.typography.titleSmall)
                 if (line.isNotBlank()) {
@@ -223,7 +223,7 @@ private fun AccountSheet(controller: NodController, app: AppConnection, onClose:
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AppSign(controller, app.name, app.logo, 52.dp, MaterialTheme.shapes.medium)
+            AppSign(controller, app.slug, app.name, app.logo, 52.dp, MaterialTheme.shapes.medium, app.connectionId)
             Column(Modifier.weight(1f)) {
                 Text(app.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                 val account = listOf(app.accountName, app.accountEmail).filter { it.isNotBlank() }.distinct().joinToString(", ")
@@ -306,7 +306,7 @@ private fun ColumnScope.Steps(controller: NodController, form: AppSignInForm) {
     val step = form.step
     if (form.name.isNotBlank()) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 4.dp)) {
-            AppSign(controller, form.name, form.logo, 72.dp, MaterialTheme.shapes.large)
+            AppSign(controller, form.signSlug, form.name, form.logo, 72.dp, MaterialTheme.shapes.large)
         }
     }
     when {

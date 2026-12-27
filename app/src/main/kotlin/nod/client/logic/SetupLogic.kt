@@ -174,12 +174,16 @@ object MoneyLogic {
 }
 
 object AppLogic {
-    private val ownPicture = Regex("^/api/apps/[A-Za-z0-9_/-]+$")
+    private val ownPicture = Regex("^/api/apps/(catalog/[a-z0-9-]{1,64}|[A-Za-z0-9_-]{1,64})/icon$")
     private val telegramToken = Regex("\\d{5,16}:[A-Za-z0-9_-]{20,}")
 
     /** The token in what was pasted, or the text itself when it looks like none. */
     fun botToken(pasted: String): String = telegramToken.find(pasted)?.value ?: pasted.trim()
 
     /** Signs come from the Nod server only. Another host would learn when the owner looks at this page. */
-    fun picturePath(logo: String): String? = logo.substringBefore('?').takeIf { ownPicture.matches(it) && ".." !in it }
+    fun picturePath(logo: String): String? = logo.substringBefore('?').takeIf { ownPicture.matches(it) }
+
+    /** Where Nod keeps what it found on the site of a connected app. */
+    fun accountPicture(connectionId: String): String? =
+        connectionId.takeIf { '/' !in it }?.let { picturePath("/api/apps/$it/icon") }
 }

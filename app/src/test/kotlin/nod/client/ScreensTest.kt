@@ -640,6 +640,9 @@ class ScreensTest {
         }
         installed(false)
         shoot("$look-33-local-offer")
+        val files = compose.activity.getString(R.string.local_origin_files_page)
+        compose.onNodeWithText(files).performScrollTo()
+        shoot("$look-33-local-origin")
         directory.mkdirs()
         for (file in VoicePack.files) RandomAccessFile(File(directory, file.name), "rw").use { it.setLength(file.size) }
         compose.runOnUiThread { controller.localVoice.look() }

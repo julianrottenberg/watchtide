@@ -63,7 +63,7 @@
     <string name="online_free">Free</string>
     <string name="choice_type">Type a name</string>
     <string name="aloud_local">A voice in Watchtide</string>
-    <string name="aloud_local_text">More natural than most phone voices, without the internet once it is loaded</string>
+    <string name="aloud_local_text">Supertonic 3 by Supertone. More natural than most phone voices, and works without the internet once it is loaded</string>
     <string name="local_private">This voice runs on the phone. No text leaves it, and it costs nothing.</string>
     <string name="local_offer">The voice is loaded once, %1$s from huggingface.co. Hugging Face sees your internet address, but nothing you read. Wi-Fi is best.</string>
     <string name="local_metered">Your phone counts data on this connection as limited.</string>
@@ -80,4 +80,13 @@
     <string name="local_load_wrong">What came is not the expected voice, so the app threw it away.</string>
     <string name="local_missing">Load the voice first, in the settings under \"Read aloud\".</string>
     <string name="local_failed">The voice in the app could not read this.</string>
+    <string name="local_origin">Where this voice comes from</string>
+    <string name="local_origin_model">Made by</string>
+    <string name="local_origin_model_text">%1$s, a speech model by the company %2$s. Its files are public and free to use under the %3$s licence.</string>
+    <string name="local_origin_files">Loaded from</string>
+    <string name="local_origin_files_text">%1$s, a public website for AI models. The app takes the smaller version that a developer of the open project sherpa-onnx put there. It does not come from Nod or the makers of this app.</string>
+    <string name="local_origin_check">Checked</string>
+    <string name="local_origin_check_text">The app knows the fingerprint of each file and throws away anything that differs.</string>
+    <string name="local_origin_maker_page">Page of the maker</string>
+    <string name="local_origin_files_page">See the files</string>
 </resources>

@@ -1,6 +1,7 @@
 package nod.client.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,21 +37,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import nod.client.R
+import nod.client.logic.DrawnSign
 import nod.client.logic.FaceMood
 import nod.client.ui.components.EmptyPage
 import nod.client.ui.components.MainButton
@@ -141,11 +150,31 @@ private fun pulled(desk: Desk<*>): Boolean {
     return settled
 }
 
-/** The sign of an app, or its first letter. */
+/**
+ * The sign of an app: the one that comes with this app, else a picture from the Nod server, else its first letter.
+ * [account] is the connection Nod may have found a picture for.
+ */
 @Composable
-internal fun AppSign(controller: NodController, name: String, logo: String, size: Dp, shape: Shape = MaterialTheme.shapes.small) {
-    var picture by remember(logo) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(logo) { if (logo.isNotBlank()) picture = controller.loadSign(logo) }
+internal fun AppSign(
+    controller: NodController,
+    slug: String,
+    name: String,
+    logo: String,
+    size: Dp,
+    shape: Shape = MaterialTheme.shapes.small,
+    account: String? = null,
+) {
+    val signs by produceState(controller.appSigns.takeIf { it.isInitialized() }?.value) {
+        if (value == null) value = withContext(Dispatchers.IO) { controller.appSigns.value }
+    }
+    val known = signs ?: return Spacer(Modifier.size(size))
+    val drawn = remember(known, slug) { known.of(slug) }
+    if (drawn != null) {
+        DrawnAppSign(drawn, size, shape)
+        return
+    }
+    var picture by remember(logo, account) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(logo, account) { picture = controller.loadSign(logo, account) }
     val shown = picture
     Box(
         modifier = Modifier
@@ -165,6 +194,26 @@ internal fun AppSign(controller: NodController, name: String, logo: String, size
         }
     }
 }
+
+@Composable
+private fun DrawnAppSign(sign: DrawnSign, size: Dp, shape: Shape) {
+    val paths = remember(sign) { sign.paths.map { Color(it.color) to PathParser().parsePathString(it.outline).toPath() } }
+    val pale = sign.pale
+    Canvas(Modifier.size(size).clip(shape).background(if (pale == null) Color.White else Color(pale))) {
+        val (left, top, width, height) = sign.box
+        val factor = this.size.minDimension * SIGN_PART / maxOf(width, height)
+        withTransform({
+            translate((this@Canvas.size.width - width * factor) / 2, (this@Canvas.size.height - height * factor) / 2)
+            scale(factor, factor, Offset.Zero)
+            translate(-left, -top)
+        }) {
+            for ((color, path) in paths) drawPath(path, if (pale == null) color else Color.Black)
+        }
+    }
+}
+
+/** How much of its tile a sign fills. */
+private const val SIGN_PART = 0.62f
 
 /** Everything about one entry, and what can be done with it. */
 @OptIn(ExperimentalMaterial3Api::class)

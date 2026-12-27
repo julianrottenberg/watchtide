@@ -267,6 +267,14 @@ class ReadAloudScreenTest {
         }
         assertEquals(ReadingSource.LOCAL, controller.settings?.aloudSource)
         compose.onNodeWithText("Load the voice", substring = true).performScrollTo().assertIsDisplayed()
+        // What it is, who made it and where it is loaded from, before anything is loaded.
+        compose.onNodeWithText("Supertonic 3, a speech model by the company Supertone", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("huggingface.co, a public website", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("See the files").performScrollTo().performClick()
+        settle()
+        compose.onNodeWithText(VoicePack.FILES_PAGE, substring = true).assertExists()
+        compose.onNodeWithText("Copy link").performClick()
+        settle()
         // Files of the right length, as if they had been loaded and checked.
         directory.mkdirs()
         for (file in VoicePack.files) RandomAccessFile(File(directory, file.name), "rw").use { it.setLength(file.size) }
@@ -275,6 +283,7 @@ class ReadAloudScreenTest {
             settle()
             controller.localVoice.installed == true
         }
+        compose.onNodeWithText("Where this voice comes from").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Woman 1").performScrollTo().performClick()
         compose.onNodeWithText("Man 2").performScrollTo().performClick()
         settle()

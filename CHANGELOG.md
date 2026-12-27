@@ -2,6 +2,11 @@
 
 What each release of the app brings for the person who uses it. The door is named where it changed.
 
+## 0.23.0 (code 24)
+
+- The page of the voice in the app says which voice it is, who made it, where its files are loaded from and how they are checked, with links to both pages.
+- Apps show their sign instead of a letter, for about 290 well-known ones. The signs are part of the app, so no other server learns that you look at the list. For an account of an app without one, the sign comes from your Nod server if it has one.
+
 ## 0.22.0 (code 23)
 
 New

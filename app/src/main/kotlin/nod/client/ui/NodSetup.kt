@@ -148,6 +148,9 @@ class AppSignInForm(val slug: String = "", name: String = "", val logo: String =
     var outcome by mutableStateOf<SignInOutcome?>(null)
     internal var startedAt = SystemClock.elapsedRealtime()
 
+    /** Whose sign the form shows. For an address that only Nod found, a sign would vouch for it. */
+    val signSlug: String get() = slug.takeIf { setup?.known != false }.orEmpty()
+
     /** The owner is expected in a browser now. */
     val away: Boolean get() = outcome == null && (step is SignInStep.Browser || step is SignInStep.Computer)
 

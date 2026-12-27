@@ -107,10 +107,12 @@ class SetupLogicTest {
 
     @Test
     fun signsComeFromTheServerOnly() {
-        assertEquals("/api/apps/logo/mail", AppLogic.picturePath("/api/apps/logo/mail?v=2"))
-        for (bad in listOf("", "https://cdn.example.org/mail.png", "//cdn.example.org/x", "/api/apps/../state", "/api/state")) {
+        assertEquals("/api/apps/catalog/mail/icon", AppLogic.picturePath("/api/apps/catalog/mail/icon?v=2"))
+        for (bad in listOf("", "https://cdn.example.org/mail.png", "//cdn.example.org/x", "/api/apps/../state", "/api/state", "/api/apps/logo/mail", "/api/apps/a/b/icon")) {
             assertNull(bad, AppLogic.picturePath(bad))
         }
+        assertEquals("/api/apps/$appId/icon", AppLogic.accountPicture(appId))
+        for (bad in listOf("", "catalog/github", "a/b", "..", "a?b", "a".repeat(65))) assertNull(bad, AppLogic.accountPicture(bad))
     }
 
     // Vault

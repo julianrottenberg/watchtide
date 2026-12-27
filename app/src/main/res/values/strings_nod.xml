@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s is available.</string>
     <string name="app_version_get">Get it</string>
     <string name="whats_new">New in this version</string>
-    <string name="whats_new_text">0.22.0\n\nTap the name at the top of a chat to open the settings of that Nod.\n\nIn the overview, swipe a chat to the right to mark it as read. Swipe it to the left and it comes back later, with a notification.\n\nAnswers are now read by one voice from start to end. Model and voice are chosen for you, and you can pick others from a list.\n\nNew under \"Read aloud\": a voice that runs on the phone itself. It is loaded once, then it needs no internet and no key.</string>
+    <string name="whats_new_text">0.23.0\n\nUnder \"Read aloud\" you can now see which voice runs on the phone, who made it, where it is loaded from and how the app checks it.\n\nWell-known apps show their sign in the list of apps. The signs are part of Watchtide, so no other server learns that you look at the list.</string>
     <string name="about_app">About the app</string>
     <string name="source_code">Source code on GitHub</string>
 

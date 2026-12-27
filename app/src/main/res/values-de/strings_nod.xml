@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s ist da.</string>
     <string name="app_version_get">Holen</string>
     <string name="whats_new">Neu in dieser Version</string>
-    <string name="whats_new_text">0.22.0\n\nTippe oben im Chat auf den Namen, dann öffnen sich die Einstellungen dieses Nods.\n\nWische in der Übersicht einen Chat nach rechts, um ihn als gelesen zu markieren. Nach links gewischt kommt er später wieder, mit einer Benachrichtigung.\n\nEine Antwort liest jetzt von Anfang bis Ende dieselbe Stimme vor. Modell und Stimme sind schon gewählt, andere suchst du dir aus einer Liste aus.\n\nNeu unter \"Vorlesen\" ist eine Stimme, die auf dem Telefon selbst läuft. Du lädst sie einmal, danach braucht sie weder Internet noch Schlüssel.</string>
+    <string name="whats_new_text">0.23.0\n\nUnter \"Vorlesen\" steht jetzt, welche Stimme auf dem Telefon läuft, wer sie gemacht hat, von wo sie geladen wird und wie die App sie prüft.\n\nBekannte Apps haben in der Liste der Apps jetzt ihr Symbol. Die Symbole sind Teil von Watchtide. Kein anderer Server erfährt, dass du die Liste ansiehst.</string>
     <string name="about_app">Über die App</string>
     <string name="source_code">Quellcode auf GitHub</string>
 

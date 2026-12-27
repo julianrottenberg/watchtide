@@ -13,8 +13,18 @@ class PackFile(val name: String, val size: Long, val sha256: String)
  */
 object VoicePack {
     const val HOST = "huggingface.co"
-    private const val BASE =
-        "https://$HOST/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/"
+    private const val PLACE = "csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
+    private const val VERSION = "cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4"
+    private const val BASE = "https://$HOST/$PLACE/resolve/$VERSION/"
+
+    // What the owner is told about it.
+    const val NAME = "Supertonic 3"
+    const val MAKER = "Supertone"
+    const val MAKER_PAGE = "https://$HOST/Supertone/supertonic-3"
+    const val LICENCE = "OpenRAIL-M"
+
+    /** The very files the app loads, for everyone to look at. */
+    const val FILES_PAGE = "https://$HOST/$PLACE/tree/$VERSION"
 
     const val DURATION = "duration_predictor.int8.onnx"
     const val TEXT = "text_encoder.int8.onnx"

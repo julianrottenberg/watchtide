@@ -9,11 +9,15 @@ import nod.client.model.SetupParser
 import nod.client.model.ModelParser
 import nod.client.logic.ActionFilter
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import nod.client.ui.LocalHandovers
 import nod.client.ui.rememberHandovers
 import nod.client.ui.theme.NodTheme
+import nod.client.ui.AppSign
+import nod.client.ui.AppSignInForm
 import nod.client.ui.AppSignInScreen
 import nod.client.ui.FileScreen
 import android.Manifest
@@ -361,6 +365,53 @@ class SetupPagesTest {
         assertEquals(SignInOutcome.CONNECTED, form.outcome)
         assertEquals("", form.pasted)
         wait { setup.apps.data?.size == 1 }
+    }
+
+    @Test
+    fun aKnownAppAsksNobodyForItsSignAndAnAccountAsksOnlyNod() {
+        page {
+            Column {
+                AppSign(controller, "github", "GitHub", "/api/apps/catalog/github/icon", 44.dp, account = "c1")
+                AppSign(controller, "mail", "Mail", "https://logos.example.org/mail", 44.dp, account = "c2")
+                AppSign(controller, "notes", "Notes", "https://logos.example.org/notes", 44.dp)
+                AppSign(controller, "boards", "Boards", "/api/apps/catalog/boards/icon", 44.dp, account = "c3")
+            }
+        }
+        val wanted = setOf("/api/apps/c2/icon", "/api/apps/catalog/boards/icon")
+        fun asked() = nod.requests.map { it.path }.filter { "icon" in it || "logos" in it }.toSet()
+        wait { asked().containsAll(wanted) }
+        assertEquals(wanted, asked())
+        compose.onNodeWithText("M").assertExists()
+        compose.onNodeWithText("N").assertExists()
+        compose.onNodeWithText("G").assertDoesNotExist()
+    }
+
+    @Test
+    fun onlyThreeSignsAreFetchedAtATime() {
+        val go = CountDownLatch(1)
+        val now = AtomicInteger()
+        val most = AtomicInteger()
+        for (number in 1..8) nod.on("GET /api/apps/s$number/icon") {
+            most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
+            go.await(5, TimeUnit.SECONDS)
+            now.decrementAndGet()
+            HttpResponse(404, emptyMap(), "{}")
+        }
+        page { Column { for (number in 1..8) AppSign(controller, "own-$number", "Own", "", 44.dp, account = "s$number") } }
+        wait { now.get() == 3 }
+        Thread.sleep(200)
+        assertEquals(3, now.get())
+        go.countDown()
+        wait { nod.requests.count { "/icon" in it.path } == 8 }
+        assertEquals(3, most.get())
+    }
+
+    @Test
+    fun anAddressOnlyNodFoundGetsNoSign() {
+        val form = AppSignInForm("github", "GitHub")
+        assertEquals("github", form.signSlug)
+        form.setup = SetupParser.appSetup(appId, JSONObject("""{"name":"GitHub","catalogApp":false,"paths":[]}"""))
+        assertEquals("", form.signSlug)
     }
 
     @Test

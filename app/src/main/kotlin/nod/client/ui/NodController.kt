@@ -73,6 +73,7 @@ import nod.client.data.VoiceFile
 import nod.client.data.validHostname
 import nod.client.logic.ActivityLogic
 import nod.client.logic.AppLogic
+import nod.client.logic.AppSigns
 import nod.client.logic.ArtifactBrowserLogic
 import nod.client.logic.AttachmentLogic
 import nod.client.logic.ChatLogic
@@ -602,16 +603,25 @@ class NodController(application: Application) : AndroidViewModel(application) {
         else -> error("No setup page for $page")
     }
 
-    /** The sign of an app, from the Nod server only. */
-    suspend fun loadSign(logo: String): Bitmap? {
-        val path = AppLogic.picturePath(logo) ?: return null
+    /** The signs that come with the app. Read once, away from the screen. */
+    internal val appSigns = lazy { AppSigns(context.resources.openRawResource(R.raw.app_signs).bufferedReader().use { it.readText() }) }
+
+    /** The sign of an app, from the Nod server only. For an [account] Nod asks the app's own site. */
+    suspend fun loadSign(logo: String, account: String?): Bitmap? {
+        val path = AppLogic.picturePath(logo) ?: account?.let(AppLogic::accountPicture) ?: return null
         AttachmentImageCache.get(path)?.let { return it }
         if (sampleMode) return null
-        return guarded {
-            val bytes = runningApi().smallPicture(path)
-            library.decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
-        }.getOrNull()?.also { AttachmentImageCache.put(path, it) }
+        return signLoads.withPermit {
+            // Another row may have brought the same one meanwhile.
+            AttachmentImageCache.get(path) ?: guarded {
+                val bytes = runningApi().smallPicture(path)
+                library.decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
+            }.getOrNull()?.also { AttachmentImageCache.put(path, it) }
+        }
     }
+
+    /** With the three pictures of [library] at most six come from Nod at a time (CON-4). */
+    private val signLoads = Semaphore(3)
 
     /** A link to a file in Nod. Its page loads the rest from the id. */
     fun openFile(id: String) = open(Route.File(Artifact(id = id, name = "", mimeType = "", size = 0L, url = "")))

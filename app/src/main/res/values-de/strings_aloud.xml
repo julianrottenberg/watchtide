@@ -63,7 +63,7 @@
     <string name="online_free">Kostenlos</string>
     <string name="choice_type">Namen eingeben</string>
     <string name="aloud_local">Eine Stimme in Watchtide</string>
-    <string name="aloud_local_text">Natürlicher als die meisten Stimmen des Telefons und nach dem Laden ohne Internet</string>
+    <string name="aloud_local_text">Supertonic 3 von Supertone. Natürlicher als die meisten Stimmen des Telefons und nach dem Laden ohne Internet</string>
     <string name="local_private">Diese Stimme läuft auf dem Telefon. Kein Text verlässt es, und sie kostet nichts.</string>
     <string name="local_offer">Die App lädt die Stimme einmal, %1$s von huggingface.co. Hugging Face sieht dabei deine Internetadresse, aber nichts von dem, was du liest. Am besten geht es im WLAN.</string>
     <string name="local_metered">Dein Telefon führt diese Verbindung als eine mit begrenzten Daten.</string>
@@ -80,4 +80,13 @@
     <string name="local_load_wrong">Was ankam, ist nicht die erwartete Stimme. Die App hat es verworfen.</string>
     <string name="local_missing">Lade zuerst die Stimme, in den Einstellungen unter \"Vorlesen\".</string>
     <string name="local_failed">Die Stimme in der App konnte das nicht vorlesen.</string>
+    <string name="local_origin">Woher diese Stimme kommt</string>
+    <string name="local_origin_model">Hersteller</string>
+    <string name="local_origin_model_text">%1$s, ein Sprachmodell der Firma %2$s. Die Dateien sind öffentlich und unter der Lizenz %3$s kostenlos nutzbar.</string>
+    <string name="local_origin_files">Geladen von</string>
+    <string name="local_origin_files_text">%1$s, einer öffentlichen Webseite für KI-Modelle. Die App nimmt die verkleinerte Fassung, die ein Entwickler des offenen Projekts sherpa-onnx dort abgelegt hat. Sie stammt nicht von Nod und nicht von den Machern dieser App.</string>
+    <string name="local_origin_check">Geprüft</string>
+    <string name="local_origin_check_text">Die App kennt den Fingerabdruck jeder Datei und verwirft alles, was davon abweicht.</string>
+    <string name="local_origin_maker_page">Seite des Herstellers</string>
+    <string name="local_origin_files_page">Dateien ansehen</string>
 </resources>

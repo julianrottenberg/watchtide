@@ -86,11 +86,14 @@ object SetupSamples {
       {"id": "v4", "kind": "card", "label": "Travel card", "brand": "Visa", "last4": "4242", "expiryMonth": 4, "expiryYear": 2031, "updatedAt": "@10 10:00"}]"""
 
     private const val APPS = """[
-      {"slug": "mail", "name": "Mail", "description": "Read and send mail", "status": "connected", "connectionId": "c1", "accountName": "Ada", "accountEmail": "ada@example.org"},
-      {"slug": "mail", "name": "Mail", "description": "Read and send mail", "status": "connected", "connectionId": "c2", "accountEmail": "team@example.org", "reconnectRequired": true},
+      {"slug": "gmail", "name": "Gmail", "description": "Read and send mail", "status": "connected", "connectionId": "c1", "accountName": "Ada", "accountEmail": "ada@example.org"},
+      {"slug": "gmail", "name": "Gmail", "description": "Read and send mail", "status": "connected", "connectionId": "c2", "accountEmail": "team@example.org", "reconnectRequired": true},
       {"slug": "notes", "name": "Notes", "description": "Notes and lists", "status": "connected", "connectionId": "c3", "accountName": "Ada", "disconnectPending": true}]"""
 
     private const val CATALOG = """[
+      {"slug": "slack", "name": "Slack", "description": "Find conversations and keep up with a team", "status": "not_configured"},
+      {"slug": "github", "name": "GitHub", "description": "Repositories, issues and pull requests", "status": "not_configured"},
+      {"slug": "snapchat", "name": "Snapchat", "description": "Manage ads", "status": "not_configured"},
       {"slug": "calendar", "name": "Calendar", "description": "Events, invitations and free times", "status": "not_configured"},
       {"slug": "weather", "name": "Weather", "description": "Forecasts for any place", "status": "not_configured"},
       {"slug": "tickets", "name": "Tickets", "description": "Reads and updates the tickets of a team, with their comments, their files and everything that hangs on them", "status": "not_configured"}]"""

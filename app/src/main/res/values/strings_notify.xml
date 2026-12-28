@@ -46,4 +46,13 @@
     <string name="chat_profile">Open settings</string>
     <string name="chat_profile_offline">Connect to Nod first. The settings are on your server.</string>
     <string name="nod_more">More of Nod</string>
+    <!-- Android shows no icons on notification buttons, only words. -->
+    <string name="notif_action_later" translatable="false">⏰</string>
+    <string name="snooze_quarter">In 15 minutes</string>
+    <string name="snooze_half">In half an hour</string>
+    <string name="notify_snooze_title">Clock on notifications</string>
+    <string name="notify_snooze_text">One tap on the clock, and the chat reminds you then. Android may take up to ten minutes longer to save power, and up to an hour while the phone lies unused.</string>
+    <string name="share_reads_title">Share what is read</string>
+    <string name="share_reads_desc">What you read here counts as read on your computer, and the other way round.</string>
+    <string name="share_reads_missing">Your Nod cannot do this yet. What you read here stays marked on this phone only.</string>
 </resources>

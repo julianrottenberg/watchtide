@@ -19,6 +19,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
 import android.graphics.drawable.Icon
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -56,6 +57,7 @@ import nod.client.data.NotificationContent
 import nod.client.data.NotificationMode
 import nod.client.data.SettingsStore
 import nod.client.logic.ClipboardText
+import nod.client.logic.Moments
 import nod.client.logic.NotificationDecision
 import nod.client.logic.NotificationKind
 import nod.client.logic.NotificationLogic
@@ -67,7 +69,9 @@ import nod.client.logic.QuickAction
 import nod.client.logic.QuickReplyLogic
 import nod.client.logic.QuietHours
 import nod.client.logic.SeenCodec
+import nod.client.logic.SeenLogic
 import nod.client.logic.SeenState
+import nod.client.logic.ShadeAction
 import nod.client.logic.VisibleChat
 import nod.client.net.NetCall
 import nod.client.net.NodApiClient
@@ -415,6 +419,8 @@ object NotificationPoster {
                 .setAutoCancel(true)
                 .setGroup(tag)
                 .setLocalOnly(true)
+            if (item.at.isNotBlank()) builder.addExtras(Bundle().apply { putString(EXTRA_AT, item.at) })
+            if (content == NotificationContent.FULL_TEXT) builder.addExtras(wordsOf(item))
             when (content) {
                 NotificationContent.HIDDEN -> builder.setContentText(genericText)
                 // Kind only already says the kind in the title; repeating it as body adds nothing (L10).
@@ -469,13 +475,17 @@ object NotificationPoster {
 
     /**
      * Reply on a message; Approve and Decline on an approval. Each only opens the quick reply window,
-     * which asks again, and Android asks for the unlock first (ACT-6, APP-2).
+     * which asks again, and Android asks for the unlock first (ACT-6, APP-2). Read and the clock act at once.
      * Helper asks are QUESTION items here because /api/state's bots and tasks carry no approval id:
      * they get no buttons and their tap opens the helper's chat, where the card is whole.
      */
     private fun actionsFor(context: Context, notificationId: Int, item: PendingNotification): List<Notification.Action> =
         when (item.kind) {
-            NotificationKind.MESSAGE -> listOf(quickAction(context, notificationId, item, QuickAction.REPLY, R.string.reply, R.drawable.ic_reply))
+            NotificationKind.MESSAGE -> listOf(
+                quickAction(context, notificationId, item, QuickAction.REPLY, R.string.reply, R.drawable.ic_reply),
+                shadeAction(context, notificationId, item, ShadeAction.READ),
+                shadeAction(context, notificationId, item, ShadeAction.LATER),
+            )
             NotificationKind.APPROVAL -> listOf(
                 quickAction(context, notificationId, item, QuickAction.APPROVE, R.string.notif_action_approve, R.drawable.ic_check),
                 quickAction(context, notificationId, item, QuickAction.DECLINE, R.string.notif_action_decline, R.drawable.ic_close),
@@ -483,8 +493,48 @@ object NotificationPoster {
             // A question has choices. They are read in the full chat.
             NotificationKind.QUESTION -> emptyList()
             // It says that a chat is waiting, not what a reply would answer.
-            NotificationKind.REMINDER -> emptyList()
+            NotificationKind.REMINDER -> ShadeAction.entries.map { shadeAction(context, notificationId, item, it) }
         }
+
+    /** Android shows only the label of a button. The clock is a character, which screen readers read as its name. */
+    private fun shadeAction(context: Context, notificationId: Int, item: PendingNotification, action: ShadeAction): Notification.Action {
+        val intent = Intent(context, ShadeReceiver::class.java).apply {
+            data = QuickReplyLogic.shadeUri(notificationId, item.chatKey, item.id, action).toUri()
+            putExtra(QuickReplyLogic.EXTRA_CHAT_ID, item.chatKey)
+            putExtra(QuickReplyLogic.EXTRA_ITEM_ID, item.id)
+        }
+        val pending = PendingIntent.getBroadcast(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val (label, icon) = when (action) {
+            ShadeAction.READ -> R.string.swipe_read to R.drawable.ic_check
+            ShadeAction.LATER -> R.string.notif_action_later to R.drawable.ic_clock
+        }
+        return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), pending)
+            .setAuthenticationRequired(true)
+            .setContextual(false)
+            .build()
+    }
+
+    /** Name and line for a reminder. They lie on the notification that shows them, and go with its text. */
+    private fun wordsOf(item: PendingNotification) = Bundle().apply {
+        putString(EXTRA_NAME, item.helperName.take(HELPER_NAME_MAX_CHARS))
+        putString(EXTRA_LINE, item.previewText.take(MAX_PREVIEW_CHARS))
+    }
+
+    /** What the newest message or reminder of a chat in the shade says about itself: when it was written, and its words while they show. */
+    internal class Newest(val at: String?, val name: String, val line: String)
+
+    internal fun newestIn(context: Context, chatKey: String): Newest? {
+        val tag = tagFor(context, chatKey)
+        val active = runCatching { context.getSystemService(NotificationManager::class.java).activeNotifications }.getOrNull().orEmpty()
+        val newest = active.filter { it.tag == tag && it.id < ASKS_FROM && it.id != SUMMARY_ID }.map { it.notification.extras }
+            .maxByOrNull { Moments.parse(it.getString(EXTRA_AT))?.toInstant() ?: Instant.EPOCH } ?: return null
+        return Newest(newest.getString(EXTRA_AT), newest.getString(EXTRA_NAME).orEmpty(), newest.getString(EXTRA_LINE).orEmpty())
+    }
 
     private fun quickAction(
         context: Context,
@@ -544,6 +594,10 @@ object NotificationPoster {
         }
     }
 
+    private const val EXTRA_AT = "nod.at"
+    private const val EXTRA_NAME = "nod.name"
+    private const val EXTRA_LINE = "nod.line"
+
     fun ensureChannels(context: Context) = NotificationChannels.ensure(context)
 
     /** Notifications this process posted, by tag. Android may not list a fresh one yet. */
@@ -590,6 +644,8 @@ object NotificationPoster {
                 .setContentText(plain.extras.getCharSequence(Notification.EXTRA_TEXT))
                 .setOnlyAlertOnce(true)
                 .build()
+            // After the build: the recovered builder puts back what is removed from it before.
+            listOf(EXTRA_NAME, EXTRA_LINE).forEach(bare.extras::remove)
             runCatching { manager.notify(each.tag, each.id, bare) }
         }
     }
@@ -725,7 +781,7 @@ object NodPoller {
         settings: AppSettings,
         widgetRound: Int,
         nowMillis: Long = System.currentTimeMillis(),
-    ): NotificationDecision? = poll(context, api, widgetRound, settings.notificationQuietHours, nowMillis)
+    ): NotificationDecision? = poll(context, api, widgetRound, settings.notificationQuietHours, nowMillis, settings.shareReads)
 
     /**
      * [respectQuietHours] is false on the raw-api overload for callers that do not load app settings
@@ -737,6 +793,7 @@ object NodPoller {
         widgetRound: Int,
         respectQuietHours: Boolean = false,
         nowMillis: Long = System.currentTimeMillis(),
+        shareReads: Boolean = false,
     ): NotificationDecision? = synchronized(lock) {
         val cleared = AlertStore.cleared.get()
         // Without the constant connection nothing else notices a new reader, and it must not wait for the server.
@@ -751,6 +808,7 @@ object NodPoller {
         NotificationState.recordLastChecked(context, nowMillis)
         val store = AlertStore(context)
         val decision = NotificationLogic.decide(store.load(), state)
+            .let { if (shareReads) it.copy(items = SeenLogic.withoutRead(it.items, state)) else it }
         NodWidget.update(context, state, round = widgetRound)
         runCatching { LiveTask.update(context, state.tasks) }
         val quiet = if (respectQuietHours && decision.items.any { it.kind == NotificationKind.MESSAGE }) {
@@ -777,6 +835,7 @@ object NodPoller {
         LockedHint.clearWhenUnlocked(context)
         // Only after a full, successful /api/state answer. Failed polls never touch the shade.
         runCatching { NotificationPoster.withdraw(context, decision.withdraw) }
+        if (shareReads) runCatching { Reads.sync(context, api, state) }
         decision
     }
 }

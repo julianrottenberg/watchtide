@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
+import nod.client.data.SnoozeTime
 import org.json.JSONObject
 
 /**
@@ -38,6 +39,20 @@ object SnoozeLogic {
             // Closer than an hour it says nothing the first entry does not.
             at(here, EVENING_HOUR).let { if (ChronoUnit.MINUTES.between(now, it) > 60) add(Choice.EVENING to it) }
             add(Choice.MORNING to at(if (here.hour < NIGHT_ENDS) here else here.plusDays(1), MORNING_HOUR))
+        }
+    }
+
+    /** The time the clock on a notification stands for. "This evening" is tomorrow's once today's is less than an hour away. */
+    fun at(time: SnoozeTime, now: Instant, zone: ZoneId): Instant {
+        val offered = choices(now, zone).toMap()
+        return when (time) {
+            SnoozeTime.QUARTER -> now.plus(15, ChronoUnit.MINUTES)
+            SnoozeTime.HALF -> now.plus(30, ChronoUnit.MINUTES)
+            SnoozeTime.HOUR -> offered.getValue(Choice.HOUR)
+            SnoozeTime.THREE_HOURS -> offered.getValue(Choice.THREE_HOURS)
+            SnoozeTime.EVENING -> offered[Choice.EVENING]
+                ?: now.atZone(zone).toLocalDate().plusDays(1).atTime(EVENING_HOUR, 0).atZone(zone).toInstant()
+            SnoozeTime.MORNING -> offered.getValue(Choice.MORNING)
         }
     }
 

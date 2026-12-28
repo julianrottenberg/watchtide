@@ -437,6 +437,10 @@ class NodApiClient(
         return requestJson("POST", "/api/conversation/restart-context", body.toString().toByteArray(Charsets.UTF_8))
     }
 
+    /** POST /api/chat-reads: how far the owner has read a chat, for their other devices. Nod's own addition on this server. */
+    fun markChatRead(chatId: String, at: String): JSONObject =
+        requestJson("POST", "/api/chat-reads", JSONObject().put("chatId", idOf(chatId, "chat")).put("at", at).toString().toByteArray(Charsets.UTF_8))
+
     /** POST /api/messages/:id/dismiss: cancels a pending question card. */
     fun dismissMessage(id: String, botId: String? = null): JSONObject =
         requestJson(

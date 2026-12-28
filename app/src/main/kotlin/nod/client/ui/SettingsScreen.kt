@@ -85,6 +85,7 @@ import nod.client.data.ChatTextSize
 import nod.client.data.ColorChoice
 import nod.client.data.NotificationContent
 import nod.client.data.NotificationMode
+import nod.client.data.SnoozeTime
 import nod.client.data.StartPage
 import nod.client.data.ThemeChoice
 import nod.client.logic.ConnectionState
@@ -389,11 +390,22 @@ private fun contentText(content: NotificationContent): Int = when (content) {
     NotificationContent.FULL_TEXT -> R.string.notify_content_full_desc
 }
 
+@StringRes
+internal fun snoozeWord(time: SnoozeTime): Int = when (time) {
+    SnoozeTime.QUARTER -> R.string.snooze_quarter
+    SnoozeTime.HALF -> R.string.snooze_half
+    SnoozeTime.HOUR -> R.string.snooze_hour
+    SnoozeTime.THREE_HOURS -> R.string.snooze_three_hours
+    SnoozeTime.EVENING -> R.string.snooze_evening
+    SnoozeTime.MORNING -> R.string.snooze_tomorrow
+}
+
 @Composable
 private fun NotificationsPage(controller: NodController, onNotificationsRequested: () -> Unit) {
     val context = LocalContext.current
     val settings = controller.settings ?: return
     var granted by remember { mutableStateOf(hasNotificationPermission(context)) }
+    var choosingSnooze by rememberSaveable { mutableStateOf(false) }
     var paused by remember { mutableStateOf(NotificationState.isInstantPaused(context)) }
     var saving by remember { mutableStateOf(savesBattery(context)) }
     var loopStatus by remember { mutableStateOf(NotificationState.loopStatus(context)) }
@@ -457,6 +469,32 @@ private fun NotificationsPage(controller: NodController, onNotificationsRequeste
             stringResource(R.string.notify_actions_desc),
             settings.notificationActions,
         ) { on -> controller.setHome { it.copy(notificationActions = on) } }
+        if (settings.notificationActions) {
+            SettingRow(R.drawable.ic_clock, stringResource(R.string.notify_snooze_title), stringResource(snoozeWord(settings.snoozeTime))) { choosingSnooze = true }
+        }
+    }
+    if (choosingSnooze) {
+        EntrySheet(onClose = { choosingSnooze = false }) {
+            SheetText {
+                Text(stringResource(R.string.notify_snooze_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.notify_snooze_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SnoozeTime.entries.forEach { time ->
+                ChoiceRow(stringResource(snoozeWord(time)), "", settings.snoozeTime == time) {
+                    controller.setHome { it.copy(snoozeTime = time) }
+                    choosingSnooze = false
+                }
+            }
+        }
+    }
+    Panel(padding = PaddingValues(vertical = 6.dp)) {
+        val missing = controller.appState != null && controller.appState?.chatReads == null
+        SwitchRow(
+            R.drawable.ic_check,
+            stringResource(R.string.share_reads_title),
+            stringResource(if (missing) R.string.share_reads_missing else R.string.share_reads_desc),
+            settings.shareReads,
+        ) { on -> controller.setHome { it.copy(shareReads = on) } }
     }
     Panel(padding = PaddingValues(vertical = 6.dp)) {
         SwitchRow(

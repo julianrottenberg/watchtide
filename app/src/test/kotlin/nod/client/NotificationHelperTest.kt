@@ -302,8 +302,8 @@ class NotificationHelperTest {
 
         NotificationPoster.post(context, decision, contentOverride = NotificationContent.FULL_TEXT)
         val notification = manager.activeNotifications.first { it.id != NotificationPoster.SUMMARY_ID }.notification
-        assertEquals(listOf("Reply"), notification.actions.map { it.title.toString() })
-        val replyIntent = shadowOf(notification.actions.single().actionIntent).savedIntent
+        assertEquals(listOf("Reply", "Read", "⏰"), notification.actions.map { it.title.toString() })
+        val replyIntent = shadowOf(notification.actions.first().actionIntent).savedIntent
 
         QuickReplyModel.testApi = nod.api
         QuickReplyModel.testSettings = AppSettings(serverUrl = "https://nod.example.ts.net", token = "synthetic-test-token")

@@ -17,6 +17,9 @@ enum class QuickAction(val path: String) {
     }
 }
 
+/** The buttons that act at once, because nothing leaves for Nod's model and nothing is lost: read, and later. */
+enum class ShadeAction(val path: String) { READ("read"), LATER("later") }
+
 /** What a notification button hands to the quick reply screen: the chat, the button and the message or approval. */
 data class QuickRequest(val chatKey: String, val action: QuickAction, val itemId: String) {
     val botId: String? get() = chatKey.takeUnless { it == NotificationLogic.MAIN_CHAT }
@@ -35,6 +38,17 @@ object QuickReplyLogic {
      */
     fun dataUri(notificationId: Int, chatKey: String, itemId: String, action: QuickAction): String =
         address(notificationId, chatKey, itemId, action.path)
+
+    fun shadeUri(notificationId: Int, chatKey: String, itemId: String, action: ShadeAction): String =
+        address(notificationId, chatKey, itemId, action.path)
+
+    /** The button and the chat, or null when the address was made for another chat or message. */
+    fun shade(data: String?, chatKey: String?, itemId: String?): Pair<ShadeAction, String>? {
+        val parts = data?.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)?.split('/')?.takeIf { it.size == 3 } ?: return null
+        val action = ShadeAction.entries.firstOrNull { it.path == parts[2] } ?: return null
+        val chat = NotificationRouting.chatKey(chatKey) ?: return null
+        return (action to chat).takeIf { itemId != null && parts[1] == digest(chat, itemId) }
+    }
 
     /** The address of a tap on the notification itself. */
     fun tapUri(notificationId: Int, chatKey: String, itemId: String): String = address(notificationId, chatKey, itemId, "tap")

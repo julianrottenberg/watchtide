@@ -39,6 +39,19 @@ enum class NotificationContent(val wire: String) {
     }
 }
 
+enum class SnoozeTime(val wire: String) {
+    QUARTER("15m"),
+    HALF("30m"),
+    HOUR("1h"),
+    THREE_HOURS("3h"),
+    EVENING("evening"),
+    MORNING("morning");
+
+    companion object {
+        fun fromWire(value: String?): SnoozeTime = entries.firstOrNull { it.wire == value } ?: HOUR
+    }
+}
+
 enum class ThemeChoice(val wire: String) {
     SYSTEM("system"),
     LIGHT("light"),
@@ -147,6 +160,10 @@ data class AppSettings(
     val startPage: StartPage = StartPage.CHATS,
     /** Reply, Approve and Decline buttons on notifications (ACT-6). Each opens a screen that asks again. */
     val notificationActions: Boolean = true,
+    /** How long the clock on a notification puts its chat away. */
+    val snoozeTime: SnoozeTime = SnoozeTime.HOUR,
+    /** What was read here counts as read on the owner's other devices, and the other way round. */
+    val shareReads: Boolean = true,
     val lockAfter: LockAfter = LockAfter.FIVE_MINUTES,
     /** Off: the app takes the place, the time and the camera out of a photo before it goes to Nod (APP-3). */
     val photosUnchanged: Boolean = false,
@@ -255,6 +272,8 @@ object SettingsCodec {
         .put("homeSchedules", settings.homeSchedules)
         .put("tasksTab", settings.tasksTab)
         .put("notificationActions", settings.notificationActions)
+        .put("snoozeTime", settings.snoozeTime.wire)
+        .put("shareReads", settings.shareReads)
         .put("filesTab", settings.filesTab)
         .put("startPage", settings.startPage.wire)
         .put("lockAfter", settings.lockAfter.wire)
@@ -335,6 +354,8 @@ object SettingsCodec {
             homeSchedules = json.optBoolean("homeSchedules", false),
             tasksTab = json.optBoolean("tasksTab", true),
             notificationActions = json.optBoolean("notificationActions", true),
+            snoozeTime = SnoozeTime.fromWire(json.optString("snoozeTime")),
+            shareReads = json.optBoolean("shareReads", true),
             filesTab = json.optBoolean("filesTab", true),
             startPage = StartPage.fromWire(json.optString("startPage", "")),
             lockAfter = LockAfter.fromWire(json.optString("lockAfter", "")),

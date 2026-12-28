@@ -771,8 +771,8 @@
     <string name="quick_answered">Das ist nicht mehr offen.</string>
     <string name="quick_helper">Helfer</string>
     <string name="notify_actions_label">Knöpfe in Benachrichtigungen</string>
-    <string name="notify_actions_title">Aus Benachrichtigungen antworten und entscheiden</string>
-    <string name="notify_actions_desc">Antworten, Freigeben und Ablehnen öffnen ein kleines Fenster, das noch einmal fragt. Sie gehen nur bei entsperrtem Telefon.</string>
+    <string name="notify_actions_title">Knöpfe zeigen</string>
+    <string name="notify_actions_desc">Antworten, Freigeben und Ablehnen öffnen ein kleines Fenster, das noch einmal fragt. Gelesen und die Uhr wirken sofort. Alle gehen nur bei entsperrtem Telefon.</string>
 
     <!-- Share to Nod (APP-3) -->
     <string name="share_title">An Nod teilen</string>

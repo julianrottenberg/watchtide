@@ -171,6 +171,14 @@
         <receiver
             android:name=".notify.SnoozeReceiver"
             android:exported="false" />
+        <!-- "Read" and the clock on a notification. Only the app's own PendingIntents reach it (APP-1). -->
+        <receiver
+            android:name=".notify.ShadeReceiver"
+            android:exported="false" />
+        <service
+            android:name=".notify.ReadsJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- The system delivers its protected app widget broadcasts to this non-exported receiver (APP-1). -->
         <receiver
             android:name=".widget.NodWidgetProvider"

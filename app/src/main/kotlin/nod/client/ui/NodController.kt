@@ -63,7 +63,6 @@ import nod.client.data.OutboxStore
 import nod.client.data.OutgoingFiles
 import nod.client.data.PhotoSanitizer
 import nod.client.data.ReadingSpeed
-import nod.client.data.SeenStore
 import nod.client.data.SettingsStore
 import nod.client.data.ShareStaging
 import nod.client.data.StartPage
@@ -131,6 +130,7 @@ import nod.client.net.WAY_REFUSED
 import nod.client.notify.LiveTask
 import nod.client.notify.NotificationPoster
 import nod.client.notify.NotificationScheduler
+import nod.client.notify.Reads
 import nod.client.notify.SignInAlert
 import nod.client.notify.Snoozes
 import nod.client.ts.NetworkWatch
@@ -146,7 +146,6 @@ data class ChatPage(val messages: List<ChatMessage>, val hasMore: Boolean, val e
 
 private data class InitialData(
     val settings: AppSettings,
-    val seen: Map<String, String>,
     val outbox: List<OutgoingMessage>,
     val stored: StoredChats?,
 )
@@ -180,7 +179,6 @@ class NodController(application: Application) : AndroidViewModel(application) {
     internal var writeSettings: (AppSettings) -> Unit = store::save
     @VisibleForTesting
     internal var drafts = DraftStore(application)
-    private val seenStore = SeenStore(application)
     private val outboxStore = OutboxStore(application)
     private val diskDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     internal val diskScope = CoroutineScope(SupervisorJob() + diskDispatcher)
@@ -259,7 +257,8 @@ class NodController(application: Application) : AndroidViewModel(application) {
     val begunAnswers = mutableStateMapOf<String, BegunAnswer>()
     var searchText by mutableStateOf("")
     var filesText by mutableStateOf("")
-    private var seen by mutableStateOf<Map<String, String>>(emptyMap())
+    private val seen: Map<String, String> get() = Reads.seen
+    private var readsJob: Job? = null
     private var dismissedIds by mutableStateOf<Set<String>>(emptySet())
 
     /** Cards whose answer is on its way. */
@@ -394,7 +393,7 @@ class NodController(application: Application) : AndroidViewModel(application) {
             // A key store that fails once must not cost the owner the chats and the messages that wait.
             if (!sampleMode && settings == null && found == null && store.exists()) {
                 settingsLost = true
-                return@withContext InitialData(loaded, emptyMap(), emptyList(), null)
+                return@withContext InitialData(loaded, emptyList(), null)
             }
             if (!sampleMode && !current.isValid()) runCatching { NodWidget.forget(context) }
             // An earlier run may have died before it could take the chats away.
@@ -402,7 +401,8 @@ class NodController(application: Application) : AndroidViewModel(application) {
             val stored = if (!sampleMode && current.isValid() && current.keepChats) keeper.archive.load() else null
             // What came due while the app was stopped shows now.
             if (!sampleMode && current.isValid()) runCatching { Snoozes.ring(context) }
-            InitialData(loaded, seenStore.load(), waiting, stored)
+            Reads.reload(context)
+            InitialData(loaded, waiting, stored)
         }
         val loaded = initial.settings
         val current = settings ?: loaded
@@ -423,7 +423,6 @@ class NodController(application: Application) : AndroidViewModel(application) {
         if (!sampleMode && current.isValid() && current.startPage == StartPage.NOD && stack == listOf(Route.Chats)) {
             goTo(listOf(Route.Chats, Route.Chat(null)))
         }
-        seen = initial.seen
         seenLoaded = true
         if (sampleMode) return
         nodeRunning = withContext(Dispatchers.IO) { TailscaleManager.statusText() } == "Connected"
@@ -854,8 +853,11 @@ class NodController(application: Application) : AndroidViewModel(application) {
         outbox = Outbox.settle(outbox, stored).filterNot { it.clientId in sentBefore }
         delivered -= sentBefore
         if (seenLoaded) {
-            val first = SeenLogic.baseline(seen, SeenLogic.latestAnswers(state))
-            if (first != seen) rememberSeen(first)
+            val before = seen
+            val read = if (sharesReads) Reads.adopt(state) else emptySet()
+            Reads.begin(SeenLogic.latestAnswers(state))
+            if (!sampleMode && seen != before) diskScope.launch { Reads.settle(context, read) }
+            tellReads()
         }
         unread.refreshed()
         stopReadingIfGone()
@@ -1113,11 +1115,10 @@ class NodController(application: Application) : AndroidViewModel(application) {
         draftJobs.clear()
         inputs.clear()
         lostFiles.clear()
-        seen = emptyMap()
         dismissedIds = emptySet()
         withContext(diskDispatcher) {
             runCatching { drafts.clearAll() }
-            runCatching { seenStore.save(emptyMap()) }
+            Reads.clear(context)
             runCatching { outboxStore.save(emptyList()) }
         }
     }
@@ -1248,7 +1249,10 @@ class NodController(application: Application) : AndroidViewModel(application) {
         diskScope.launch { runCatching { change(key) } }
     }
 
-    internal fun chatOpened(chatKey: String) = Snoozes.opened(context, chatKey)
+    internal fun chatOpened(chatKey: String) {
+        Snoozes.opened(context, chatKey)
+        viewModelScope.launch { tellReads() }
+    }
 
     fun hasNews(botId: String?): Boolean {
         // One that was put away counts as read until its time has come, whatever arrives.
@@ -1285,8 +1289,26 @@ class NodController(application: Application) : AndroidViewModel(application) {
     }
 
     private fun rememberSeen(next: Map<String, String>) {
-        seen = next
-        if (!sampleMode) diskScope.launch { runCatching { seenStore.save(next) } }
+        Reads.look(next)
+        if (!sampleMode) diskScope.launch { runCatching { Reads.keep(context) } }
+        tellReads()
+    }
+
+    private val sharesReads: Boolean get() = !sampleMode && settings?.shareReads == true
+
+    /** Tells the server how far the owner has read, a moment later so that scrolling through a chat is one message. */
+    private fun tellReads() {
+        val state = appState ?: return
+        if (!sharesReads || storedChatsAt != null || SeenLogic.ahead(state, seen).isEmpty()) return
+        readsJob?.cancel()
+        readsJob = viewModelScope.launch {
+            delay(READS_PAUSE_MS)
+            guarded {
+                val current = settings?.takeIf { it.isValid() && it.shareReads } ?: return@guarded
+                val started = node.start(context, current) as? TailscaleStart.Running ?: return@guarded
+                Reads.send(context, apiFor(current, started), appState ?: return@guarded)
+            }
+        }
     }
 
     /** A message that is on one of the pages read so far. */
@@ -2226,6 +2248,7 @@ class NodController(application: Application) : AndroidViewModel(application) {
         }
 
         const val FAST_POLL_MS = 4_000L
+        const val READS_PAUSE_MS = 700L
         const val VOICE_WISH_MS = 20_000L
         /** The stream says what changed. This only catches what it might have missed. */
         const val SLOW_POLL_MS = 60_000L

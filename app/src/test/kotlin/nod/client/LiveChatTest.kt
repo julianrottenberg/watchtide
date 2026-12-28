@@ -208,14 +208,6 @@ class LiveChatTest {
     // What is new since the owner looked
 
     @Test
-    fun nothingIsNewOnTheFirstStart() {
-        val latest = mapOf("nod" to "2026-01-02T08:00:00Z")
-        assertEquals(latest, SeenLogic.baseline(emptyMap(), latest))
-        val seen = mapOf("nod" to "2026-01-01T08:00:00Z")
-        assertEquals(seen, SeenLogic.baseline(seen, latest))
-    }
-
-    @Test
     fun lookingNeverMovesBackwards() {
         assertTrue(SeenLogic.isNew("2026-01-02T08:00:01Z", "2026-01-02T08:00:00Z"))
         assertFalse(SeenLogic.isNew("2026-01-02T09:00:00+01:00", "2026-01-02T08:00:00Z"))

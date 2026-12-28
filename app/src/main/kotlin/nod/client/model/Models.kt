@@ -1,5 +1,6 @@
 package nod.client.model
 
+import nod.client.logic.Moments
 import nod.client.logic.ClipboardText
 import org.json.JSONArray
 import org.json.JSONObject
@@ -189,6 +190,8 @@ data class AppState(
     val modelIssue: ModelIssue? = null,
     /** When Nod's own chat was last cleared. Blank for never. */
     val chatClearedAt: String = "",
+    /** How far each chat was read on any device, by "main" or the helper's id. Null when this Nod does not keep it. */
+    val chatReads: Map<String, String>? = null,
 ) {
     val pendingApprovals: List<Pair<ChatMessage, Approval>>
         get() = messages.mapNotNull { message ->
@@ -259,8 +262,12 @@ object ModelParser {
             modelAlternative = alternative,
             modelIssue = issue,
             chatClearedAt = optText(json, "chatClearedAt"),
+            chatReads = json.optJSONObject("chatReads")?.let(::parseReads),
         )
     }
+
+    private fun parseReads(json: JSONObject): Map<String, String> =
+        json.keys().asSequence().associateWith { optText(json, it) }.filterValues { Moments.parse(it) != null }
 
     fun parseConfiguration(json: JSONObject, desktop: DesktopStatus? = null): ServerInfo = ServerInfo(
         provider = optText(json, "provider"),

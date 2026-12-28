@@ -203,6 +203,13 @@ N: android=http://schemas.android.com/apk/res/android
             A: android:name(0x01010003)="nod.client.notify.SnoozeReceiver"
             A: android:exported(0x01010010)=false
           E: receiver
+            A: android:name(0x01010003)="nod.client.notify.ShadeReceiver"
+            A: android:exported(0x01010010)=false
+          E: service
+            A: android:name(0x01010003)="nod.client.notify.ReadsJob"
+            A: android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE"
+            A: android:exported(0x01010010)=false
+          E: receiver
             A: android:label(0x01010001)=@string/app_name
             A: android:name(0x01010003)="nod.client.widget.NodWidgetProvider"
             A: android:exported(0x01010010)=false

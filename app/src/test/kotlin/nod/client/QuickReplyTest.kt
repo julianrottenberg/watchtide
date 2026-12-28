@@ -202,7 +202,7 @@ class QuickReplyTest {
             NotificationPoster.post(context, NotificationDecision(listOf(it), SeenState()))
             shadowOf(manager).allNotifications.single()
         }
-        val replies = shown.map { shadowOf(it.actions.single().actionIntent).savedIntent }
+        val replies = shown.map { shadowOf(it.actions.first().actionIntent).savedIntent }
         assertEquals(listOf("bot-ada", "main"), replies.map { it.getStringExtra(QuickReplyLogic.EXTRA_CHAT_ID) })
         assertEquals(listOf("Aa", "BB"), replies.map { it.getStringExtra(QuickReplyLogic.EXTRA_ITEM_ID) })
         val taps = shown.map { shadowOf(it.contentIntent).savedIntent }
@@ -212,8 +212,8 @@ class QuickReplyTest {
     @Test
     fun messagesGetReplyApprovalsGetBothChoicesQuestionsGetNone() {
         val message = post(NotificationKind.MESSAGE, "m1")
-        assertEquals(listOf("Reply"), message.actions.map { it.title.toString() })
-        val reply = message.actions.single()
+        assertEquals(listOf("Reply", "Read", "⏰"), message.actions.map { it.title.toString() })
+        val reply = message.actions.first()
         assertTrue(reply.isAuthenticationRequired)
         val sent = shadowOf(reply.actionIntent)
         assertTrue(sent.isActivity)

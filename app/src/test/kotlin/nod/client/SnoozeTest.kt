@@ -151,7 +151,7 @@ class SnoozeTest {
         Snoozes.ring(context, now = 1_000L)
         val shown = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
         assertEquals(1, shown.size)
-        assertTrue("nothing to answer from here", shown.single().notification.actions.isNullOrEmpty())
+        assertEquals("nothing to answer from here", listOf("Read", "⏰"), shown.single().notification.actions.map { it.title.toString() })
         assertEquals(Snooze(1_000L, due = true), Snoozes.marks["bot-ada"])
         assertNull("nothing left to wake for", nextAlarm)
         manager.cancelAll()

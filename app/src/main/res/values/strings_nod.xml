@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s is available.</string>
     <string name="app_version_get">Get it</string>
     <string name="whats_new">New in this version</string>
-    <string name="whats_new_text">0.23.0\n\nUnder \"Read aloud\" you can now see which voice runs on the phone, who made it, where it is loaded from and how the app checks it.\n\nWell-known apps show their sign in the list of apps. The signs are part of Watchtide, so no other server learns that you look at the list.</string>
+    <string name="whats_new_text">0.24.0\n\nNotifications of messages now have the button \"Read\" and a clock. The clock lets the chat come back later. How long it waits is in the settings under \"Notifications\".\n\nWhat you read here counts as read on your computer too, and the other way round, once your Nod can do it. The settings tell you.</string>
     <string name="about_app">About the app</string>
     <string name="source_code">Source code on GitHub</string>
 

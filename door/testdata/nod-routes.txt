@@ -1,4 +1,4 @@
-# Nod's routes: those of 0.10.15 and the ones 0.11.1 to 0.11.3 added; 0.11.4 added none
+# Nod's routes: those of 0.10.15 and the ones 0.11.1 to 0.11.3 added; 0.11.4 added none. /api/chat-reads is this server's own patch
 DELETE /api/artifacts/:id
 DELETE /api/bots/:id
 DELETE /api/channel-settings/:provider
@@ -115,6 +115,7 @@ POST /api/channel-settings/:provider/reconnect
 POST /api/channel-settings/telegram/pairing
 POST /api/channel-settings/whatsapp/pairing
 POST /api/channel-settings/whatsapp/phone
+POST /api/chat-reads
 POST /api/chrome-browser/allow-host
 POST /api/chrome-browser/connect
 POST /api/chrome-browser/disconnect

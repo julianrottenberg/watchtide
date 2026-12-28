@@ -36,6 +36,8 @@ data class PendingNotification(
     val previewText: String = "",
     /** Only ever drawn in FULL_TEXT mode by the poster; never written to the seen file. */
     val helperName: String = "",
+    /** When a message was written, so that "Read" on it can say how far the chat was read. */
+    val at: String = "",
 )
 
 data class NotificationDecision(
@@ -151,6 +153,7 @@ object NotificationLogic {
                             id = message.id,
                             chatKey = chatKey,
                             previewText = ChatUiLogic.messagePreview(message),
+                            at = message.createdAt,
                         )
                     }
                 }
@@ -194,6 +197,7 @@ object NotificationLogic {
                         chatKey = bot.id,
                         previewText = bot.lastMessageText,
                         helperName = bot.name,
+                        at = bot.latestReplyAt,
                     )
                 }
             }

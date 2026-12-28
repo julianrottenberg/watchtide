@@ -2,6 +2,13 @@
 
 What each release of the app brings for the person who uses it. The door is named where it changed.
 
+## 0.24.0 (code 25)
+
+- What you read on the phone counts as read in Nod's browser and desktop app too, and the other way round. A chat you read at the computer loses its notification on the phone. This needs a Nod server with the addition for it and the new door; without them the app says so in the notification settings, where you can also turn it off.
+- Message notifications have two more buttons: "Read", and a clock that lets the chat come back later. Reminders have both too.
+- The notification settings say how long the clock waits: 15 minutes, half an hour, one hour, three hours, until the evening or until tomorrow morning.
+- Door: one more route, `POST /api/chat-reads`.
+
 ## 0.23.0 (code 24)
 
 - The page of the voice in the app says which voice it is, who made it, where its files are loaded from and how they are checked, with links to both pages.

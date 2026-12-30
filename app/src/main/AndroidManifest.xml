@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- An answer that is read aloud goes on with a dark screen, like a podcast (CON-9). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Voice messages. Android asks the owner the first time the microphone is pressed. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -153,6 +156,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps a connection to the owner's own server to show its messages as they arrive" />
         </service>
+        <!-- Keeps an answer that is read aloud going, with the buttons of a player. Only the app starts it (APP-1). -->
+        <service
+            android:name=".notify.ReadingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <service
             android:name=".notify.NotificationJobService"
             android:exported="false"

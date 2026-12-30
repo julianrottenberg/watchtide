@@ -65,6 +65,12 @@ internal fun ReadAloudPage(controller: NodController) {
         ReadingSource.ONLINE -> OnlineVoiceSection(controller, settings)
     }
     SpeedSection(controller, settings.aloudSpeed)
+    SectionLabel(stringResource(R.string.aloud_dark_section))
+    Panel(padding = PaddingValues(vertical = 6.dp)) {
+        SwitchRow(R.drawable.ic_play, stringResource(R.string.aloud_dark), stringResource(R.string.aloud_dark_text), settings.aloudGoesOn) { on ->
+            controller.setHome { it.copy(aloudGoesOn = on) }
+        }
+    }
     SectionLabel(stringResource(R.string.aloud_nod_section))
     Panel(padding = PaddingValues(vertical = 6.dp)) {
         SettingRow(R.drawable.ic_mic, stringResource(R.string.nod_voice), stringResource(R.string.aloud_nod_text)) {

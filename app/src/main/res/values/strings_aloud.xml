@@ -89,4 +89,17 @@
     <string name="local_origin_check_text">The app knows the fingerprint of each file and throws away anything that differs.</string>
     <string name="local_origin_maker_page">Page of the maker</string>
     <string name="local_origin_files_page">See the files</string>
+    <string name="aloud_paused">%1$s is paused</string>
+    <string name="aloud_pause">Pause</string>
+    <string name="aloud_go_on">Go on</string>
+    <string name="aloud_resume">Go on reading aloud</string>
+    <string name="aloud_anew">Read aloud from the start</string>
+    <string name="aloud_show">Show the chat</string>
+    <string name="aloud_dark_section">When the screen is off</string>
+    <string name="aloud_dark">Keep reading</string>
+    <string name="aloud_dark_text">Also in other apps. The lock screen then has buttons to pause and jump, like for music. They work without unlocking.</string>
+    <string name="aloud_player">Reading aloud</string>
+    <string name="aloud_back">15 seconds back</string>
+    <string name="aloud_ahead">15 seconds ahead</string>
+    <string name="channel_reading">Reading aloud</string>
 </resources>

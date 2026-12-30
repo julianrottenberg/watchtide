@@ -487,14 +487,16 @@ private fun NotificationsPage(controller: NodController, onNotificationsRequeste
             }
         }
     }
-    Panel(padding = PaddingValues(vertical = 6.dp)) {
-        val missing = controller.appState != null && controller.appState?.chatReads == null
-        SwitchRow(
-            R.drawable.ic_check,
-            stringResource(R.string.share_reads_title),
-            stringResource(if (missing) R.string.share_reads_missing else R.string.share_reads_desc),
-            settings.shareReads,
-        ) { on -> controller.setHome { it.copy(shareReads = on) } }
+    // Nod itself cannot do this so far, and a switch without effect would only mislead.
+    if (controller.appState?.chatReads != null) {
+        Panel(padding = PaddingValues(vertical = 6.dp)) {
+            SwitchRow(
+                R.drawable.ic_check,
+                stringResource(R.string.share_reads_title),
+                stringResource(R.string.share_reads_desc),
+                settings.shareReads,
+            ) { on -> controller.setHome { it.copy(shareReads = on) } }
+        }
     }
     Panel(padding = PaddingValues(vertical = 6.dp)) {
         SwitchRow(

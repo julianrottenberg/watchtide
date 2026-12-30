@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -313,18 +314,24 @@ internal fun NodBottomBar(controller: NodController) {
     val density = LocalDensity.current
     // A quarter of the width is all a label has. Past this size even the shortest word fills it.
     val fitting = Density(density.density, density.fontScale.coerceAtMost(1.6f))
-    CompositionLocalProvider(LocalDensity provides fitting) {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-            BarTab(controller, Route.Chats, R.drawable.ic_chats, stringResource(R.string.tab_chats))
-            // A hidden tab still shows while the owner is on it, so the bar never loses its place.
-            val settings = controller.settings
-            if (settings?.tasksTab != false || controller.route == Route.Tasks) {
-                BarTab(controller, Route.Tasks, R.drawable.ic_tasks, stringResource(R.string.tab_tasks), waiting)
+    val read = controller.reading?.takeIf { it.chatKey != ReadAloud.SAMPLE }
+    Column {
+        if (read != null) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { ReadingBar(controller, read) }
+        }
+        CompositionLocalProvider(LocalDensity provides fitting) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                BarTab(controller, Route.Chats, R.drawable.ic_chats, stringResource(R.string.tab_chats))
+                // A hidden tab still shows while the owner is on it, so the bar never loses its place.
+                val settings = controller.settings
+                if (settings?.tasksTab != false || controller.route == Route.Tasks) {
+                    BarTab(controller, Route.Tasks, R.drawable.ic_tasks, stringResource(R.string.tab_tasks), waiting)
+                }
+                if (settings?.filesTab != false || controller.route == Route.Files) {
+                    BarTab(controller, Route.Files, R.drawable.ic_folder, stringResource(R.string.files_title))
+                }
+                BarTab(controller, Route.Settings, R.drawable.ic_settings, stringResource(R.string.settings))
             }
-            if (settings?.filesTab != false || controller.route == Route.Files) {
-                BarTab(controller, Route.Files, R.drawable.ic_folder, stringResource(R.string.files_title))
-            }
-            BarTab(controller, Route.Settings, R.drawable.ic_settings, stringResource(R.string.settings))
         }
     }
 }

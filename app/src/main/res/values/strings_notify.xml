@@ -54,5 +54,4 @@
     <string name="notify_snooze_text">One tap on the clock, and the chat reminds you then. Android may take up to ten minutes longer to save power, and up to an hour while the phone lies unused.</string>
     <string name="share_reads_title">Share what is read</string>
     <string name="share_reads_desc">What you read here counts as read on your computer, and the other way round.</string>
-    <string name="share_reads_missing">Your Nod cannot do this yet. What you read here stays marked on this phone only.</string>
 </resources>

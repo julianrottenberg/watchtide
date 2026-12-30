@@ -8,6 +8,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import java.util.Locale
+import nod.client.data.AppSettings
 import nod.client.data.DraftStore
 import nod.client.logic.SpokenLanguage
 import nod.client.model.ModelParser
@@ -380,7 +381,7 @@ class ReadAloudTest {
     }
 
     @Test
-    fun lostFocusStopsReadingAndGivesFocusBack() {
+    fun lostFocusPausesReadingAndGivesFocusBack() {
         val engine = FakeEngine().apply { voices = setOf(voice("en-local", "en")) }
         val reader = reader(engine, mutableListOf())
         open(reader, engine)
@@ -388,11 +389,12 @@ class ReadAloudTest {
         assertNotNull(request)
         val focus = request.audioFocusRequest
         assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, focus.focusGain)
-        assertEquals(android.media.AudioAttributes.USAGE_ASSISTANT, focus.audioAttributes.usage)
+        assertEquals(android.media.AudioAttributes.USAGE_MEDIA, focus.audioAttributes.usage)
         assertEquals(android.media.AudioAttributes.CONTENT_TYPE_SPEECH, focus.audioAttributes.contentType)
         request.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS)
         idle()
-        assertNull(reader.reading)
+        assertTrue(reader.paused)
+        assertNotNull(reader.reading)
         assertSame(focus, shadowAudio.lastAbandonedAudioFocusRequest)
     }
 
@@ -406,7 +408,7 @@ class ReadAloudTest {
         assertNotNull(reader.reading)
         shadowAudio.lastAudioFocusRequest.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         idle()
-        assertNull(reader.reading)
+        assertTrue(reader.paused)
     }
 
     @Test
@@ -432,7 +434,7 @@ class ReadAloudTest {
         show(controller, message)
         controller.readAloud(message, null)
         assertNotNull(controller.reading)
-        controller.open(Route.Chats)
+        controller.stopReading()
         assertNull(controller.reading)
         engine.init(true)
         idle()
@@ -461,7 +463,7 @@ class ReadAloudTest {
     }
 
     @Test
-    fun unpluggingHeadphonesStopsReading() {
+    fun unpluggingHeadphonesPausesReading() {
         val engine = FakeEngine().apply { voices = setOf(voice("en-local", "en")) }
         val reader = reader(engine, mutableListOf())
         open(reader, engine)
@@ -470,7 +472,7 @@ class ReadAloudTest {
         assertTrue(shadowOf(app).hasReceiverForIntent(noisy))
         app.sendBroadcast(noisy)
         idle()
-        assertNull(reader.reading)
+        assertTrue(reader.paused)
         assertNotNull(shadowAudio.lastAbandonedAudioFocusRequest)
         assertFalse(shadowOf(app).hasReceiverForIntent(noisy))
     }
@@ -622,19 +624,29 @@ class ReadAloudTest {
     }
 
     @Test
-    fun leavingTheChatOrTheAppStopsReading() {
+    fun leavingTheChatOrTheAppGoesOnReadingUnlessTheOwnerSwitchedThatOff() {
         val engine = FakeEngine().apply { voices = setOf(voice("en-local", "en")) }
         val controller = controller(engine)
+        controller.settings = AppSettings()
         val message = offered("m1", "Hello Ben.")
         show(controller, message)
         controller.readAloud(message, null)
         idle()
         assertNotNull(controller.reading)
         controller.open(Route.Chats)
+        assertNotNull(controller.reading)
+        controller.left()
+        assertNotNull(controller.reading)
+        controller.showReading()
+        assertEquals(Route.Chat(null), controller.route)
+
+        controller.settings = AppSettings(aloudGoesOn = false)
+        controller.left()
         assertNull(controller.reading)
 
-        show(controller, message)
-        controller.readAloud(message, null)
+        // A sample belongs to the page it was asked on.
+        controller.settings = AppSettings()
+        controller.reader.sample("Hello.", SpokenLanguage.ENGLISH)
         assertNotNull(controller.reading)
         controller.left()
         assertNull(controller.reading)

@@ -240,6 +240,8 @@ internal class SoundSpeech(
         out.stop()
     }
 
+    override fun hold() = clear()
+
     override fun stop() {
         clear()
         reading++

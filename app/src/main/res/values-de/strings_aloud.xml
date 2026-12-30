@@ -89,4 +89,17 @@
     <string name="local_origin_check_text">Die App kennt den Fingerabdruck jeder Datei und verwirft alles, was davon abweicht.</string>
     <string name="local_origin_maker_page">Seite des Herstellers</string>
     <string name="local_origin_files_page">Dateien ansehen</string>
+    <string name="aloud_paused">%1$s macht Pause</string>
+    <string name="aloud_pause">Pause</string>
+    <string name="aloud_go_on">Weiter</string>
+    <string name="aloud_resume">Weiter vorlesen</string>
+    <string name="aloud_anew">Von vorn vorlesen</string>
+    <string name="aloud_show">Chat anzeigen</string>
+    <string name="aloud_dark_section">Bei ausgeschaltetem Bildschirm</string>
+    <string name="aloud_dark">Weiter vorlesen</string>
+    <string name="aloud_dark_text">Auch in anderen Apps. Auf dem Sperrbildschirm stehen dann Knöpfe für Pause und Springen, wie bei Musik. Sie gehen ohne Entsperren.</string>
+    <string name="aloud_player">Vorlesen</string>
+    <string name="aloud_back">15 Sekunden zurück</string>
+    <string name="aloud_ahead">15 Sekunden vor</string>
+    <string name="channel_reading">Vorlesen</string>
 </resources>

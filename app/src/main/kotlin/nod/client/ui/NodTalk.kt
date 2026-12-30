@@ -73,6 +73,8 @@ class NodTalk internal constructor(private val nod: NodController) {
                 if (job === own) {
                     step = null
                     key = null
+                    // The owner may have begun another answer meanwhile, and that one goes on without the screen.
+                    nod.followReading()
                 }
             }
         }
@@ -163,7 +165,9 @@ class NodTalk internal constructor(private val nod: NodController) {
     private suspend fun read(answer: ChatMessage, botId: String?): Boolean {
         if (SpokenText.of(answer, nod.text(R.string.aloud_code_block)) == null) return true
         nod.readAloud(answer, botId)
-        while (nod.reading?.messageId == answer.id) delay(TICK_MS)
+        // Whatever makes the reading pause ends the conversation.
+        while (nod.reading?.messageId == answer.id && !nod.reader.paused) delay(TICK_MS)
+        if (nod.reader.paused) nod.stopReading()
         return nod.reader.finished == answer.id
     }
 

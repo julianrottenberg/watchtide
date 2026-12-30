@@ -2,6 +2,15 @@
 
 What each release of the app brings for the person who uses it. The door is named where it changed.
 
+## 0.25.0 (code 26)
+
+- Reading aloud goes on when the screen turns dark, the app locks or another app comes to the front, like music. The lock screen and the notifications have buttons to pause, to jump 15 seconds and to stop; headphones work too. A pause of ten minutes ends it.
+- Reading can be paused in the app as well, and goes on at the beginning of the sentence. A call or unplugged headphones pause it instead of ending it.
+- The app remembers where an answer was left, also after it was closed. "Go on reading aloud" starts there; the menu of the message also offers to begin from the start.
+- The bar with the timeline stays in view above the tabs when you leave the chat. A tap on the name leads back.
+- A setting under "Read aloud" switches reading with a dark screen off.
+- The switch "Share what is read" shows only when the Nod server can do it. Nod itself cannot so far.
+
 ## 0.24.0 (code 25)
 
 - What you read on the phone counts as read in Nod's browser and desktop app too, and the other way round. A chat you read at the computer loses its notification on the phone. This needs a Nod server with the addition for it and the new door; without them the app says so in the notification settings, where you can also turn it off.

@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,11 +55,14 @@ import androidx.core.content.ContextCompat
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import nod.client.R
+import nod.client.data.ReadingPlaces
 import nod.client.data.ReadingSpeed
 import nod.client.logic.PlacedPart
 import nod.client.logic.SpokenLanguage
 import nod.client.logic.SpokenText
 import nod.client.logic.Wav
+import nod.client.notify.Audible
+import nod.client.notify.ReadingService
 import nod.client.ui.components.BarIcon
 
 /** A speech service on this phone. [name] is its package. */
@@ -116,12 +121,17 @@ internal interface SpeechEngine {
     fun setVoice(voice: Voice): Int
     fun speak(text: String, queueMode: Int, utteranceId: String): Int
     fun stop()
+
+    /** Silent for a while. What was fetched for this answer stays. */
+    fun hold() = stop()
     fun shutdown()
 }
 
+/** Media, like a podcast: the volume keys and the headphones' buttons work as there. No other app may record it. */
 internal fun speechAttributes(): AudioAttributes = AudioAttributes.Builder()
-    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+    .setUsage(AudioAttributes.USAGE_MEDIA)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+    .setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)
     .build()
 
 /** Android's TextToSpeech. The app only hands text to the engine the owner chose in phone settings. */
@@ -212,7 +222,11 @@ internal class ReadAloud(
     private val engineFactory: (SpeechEngine.Listener) -> SpeechEngine = { AndroidSpeechEngine(context, it) },
     private val now: () -> Long = { SystemClock.elapsedRealtime() },
     private val choice: () -> SpeechChoice = { SpeechChoice() },
-) {
+    internal val places: ReadingPlaces = ReadingPlaces(),
+) : Audible {
+    /** Told whenever something begins, pauses, moves or ends. */
+    var changed: () -> Unit = {}
+
     /** Null until the speech service has said what it has. */
     var catalog by mutableStateOf<SpeechCatalog?>(null)
         private set
@@ -226,12 +240,24 @@ internal class ReadAloud(
         private set
 
     /** The online service is still making the first words. */
-    var waiting by mutableStateOf(false)
+    override var waiting by mutableStateOf(false)
         private set
+
+    /** Silent, and ready to go on from the same place. */
+    override var paused by mutableStateOf(false)
+        private set
+
+    /** Another sound asked for a moment of silence, such as a call. Reading goes on by itself afterwards. */
+    private var interrupted = false
+    private var interruptedAt = 0L
+
+    override val going: Boolean get() = reading != null
+    override val length: Int get() = spoken.length
+    override val rate: Float get() = choice().rate
 
     internal val engineRunning: Boolean get() = engine != null
 
-    private data class Request(val text: String, val language: SpokenLanguage)
+    private data class Request(val text: String, val language: SpokenLanguage, val from: Int = 0)
 
     private val main = Handler(Looper.getMainLooper())
     private val audioManager: AudioManager? = context.getSystemService(AudioManager::class.java)
@@ -258,7 +284,7 @@ internal class ReadAloud(
     private var pace = USUAL_PACE
 
     /** The character of [spoken] that is heard now, as of the last [tick]. */
-    var spot by mutableIntStateOf(0)
+    override var spot by mutableIntStateOf(0)
         private set
 
     /** Where the owner's finger is on the timeline. */
@@ -271,27 +297,113 @@ internal class ReadAloud(
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         // The short sound of a notification does not end the reading.
-        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) onMain { stop() }
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> onMain { pause() }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> onMain { pause(forAMoment = true) }
+            AudioManager.AUDIOFOCUS_GAIN -> onMain { afterInterruption() }
+        }
     }
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) onMain { stop() }
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) onMain { pause() }
         }
     }
 
-    fun start(messageId: String, chatKey: String, speaker: String, text: String) {
+    /** [from] is the character of [text] that is heard first. */
+    fun start(messageId: String, chatKey: String, speaker: String, text: String, from: Int = 0) {
         if (text.isBlank()) return
         halt()
         finished = null
         cancelIdle()
         val language = SpokenLanguage.of(text) ?: appLanguage()
-        val request = Request(text, language)
+        val request = Request(text, language, from.coerceIn(0, text.length))
         spoken = text
+        spot = request.from
         // The engine may need a second to start. The bar is there from the tap on, so leaving stops it too.
         reading = Reading(messageId, chatKey, speaker)
         if (engine == null) createEngine()
         if (ready) speak(request) else pending = request
+        changed()
+    }
+
+    /** Falls silent and keeps the place. [forAMoment]: the sound that interrupts says when it is over. */
+    override fun pause(forAMoment: Boolean) {
+        val current = reading ?: return
+        // A sample is too short to go on with, and nothing shows that it waits.
+        if (current.chatKey == SAMPLE) return stop()
+        if (paused) {
+            // The interruption stays for good, or the owner wants silence after it, too.
+            if (!forAMoment) {
+                interrupted = false
+                releaseFocus()
+            }
+            return
+        }
+        if (parts.isNotEmpty()) moveTo(place())
+        paused = true
+        interrupted = forAMoment
+        interruptedAt = now()
+        waiting = false
+        session++
+        if (ready) runCatching { engine?.hold() }
+        if (!forAMoment) releaseFocus()
+        unregisterNoisy()
+        tick()
+        keepPlace()
+        changed()
+    }
+
+    /** After a long call nobody expects a voice any more. The service's own alarm can be late on a sleeping phone. */
+    private fun afterInterruption() {
+        if (!interrupted) return
+        if (now() - interruptedAt >= ReadingService.LONGEST_PAUSE_MS) stop() else resume()
+    }
+
+    /** Goes on at the beginning of the sentence in which it fell silent. */
+    override fun resume() {
+        if (!paused || reading == null) return
+        interrupted = false
+        val request = pending
+        if (request != null || parts.isEmpty()) {
+            // The engine has not started yet. It speaks as soon as it is there.
+            paused = false
+            if (ready && request != null) {
+                pending = null
+                speak(request)
+            }
+            return changed()
+        }
+        val current = engine ?: return stop()
+        releaseFocus()
+        if (!requestFocus()) return onNotice(R.string.aloud_failed)
+        paused = false
+        registerNoisy()
+        current.setRate(choice().rate)
+        goTo(current, SpokenText.sentenceStart(spoken, place()))
+        tick()
+        changed()
+    }
+
+    /** About so many seconds of reading further on, or back when negative. */
+    override fun skip(seconds: Int) {
+        if (reading == null || parts.isEmpty()) return
+        jumpNear((place() + seconds * pace * choice().rate).toInt().coerceIn(0, spoken.length))
+    }
+
+    /** The parts stay as they are, only the place in them changes. */
+    private fun moveTo(place: Int) {
+        at = parts.indexOfLast { it.start <= place }.coerceAtLeast(0)
+        letter = (place - parts[at].start).coerceIn(0, parts[at].text.length)
+        letterSince = null
+        begun = null
+    }
+
+    /** So the owner can go on here later. A reading that was never heard changes nothing. */
+    private fun keepPlace() {
+        val current = reading ?: return
+        if (current.chatKey == SAMPLE || parts.isEmpty()) return
+        places.keep(current.messageId, spoken, place())
     }
 
     /** Asks the speech service for its voices, for the settings page. */
@@ -330,7 +442,7 @@ internal class ReadAloud(
         if (reading == null) scheduleIdle()
     }
 
-    fun stop() {
+    override fun stop() {
         if (reading == null) return
         halt()
         scheduleIdle()
@@ -377,9 +489,11 @@ internal class ReadAloud(
         }
         ready = true
         if (looking) fill()
+        if (paused) return
         val request = pending ?: return
         pending = null
         speak(request)
+        changed()
     }
 
     private fun handleDone(gen: Int, utteranceId: String) {
@@ -392,24 +506,31 @@ internal class ReadAloud(
             letter = 0
             return
         }
-        finished = reading?.messageId
+        finished = reading?.messageId?.also { places.forget(it) }
         reading = null
         forgetPlace()
         waiting = false
         releaseFocus()
         unregisterNoisy()
         scheduleIdle()
+        changed()
     }
 
     private fun handleError(gen: Int, utteranceId: String, notice: Int) {
         if (partOf(gen, utteranceId) == null) return
-        abort(if (notice == 0) R.string.aloud_failed else notice)
+        val words = if (notice == 0) R.string.aloud_failed else notice
+        // In the middle of an answer the owner can try again from there, such as after a hole in the network.
+        if (place() == 0) return abort(words)
+        pause()
+        onNotice(words)
     }
 
     private fun handleStart(gen: Int, utteranceId: String) {
         val index = partOf(gen, utteranceId) ?: return
         // A sound can begin in the middle of its part.
         handlePlace(gen, utteranceId, if (index == at && engine?.ownSound == true) letter else 0)
+        keepPlace()
+        changed()
     }
 
     private fun handlePlace(gen: Int, utteranceId: String, start: Int) {
@@ -434,7 +555,7 @@ internal class ReadAloud(
     }
 
     private fun place(): Int {
-        val part = parts.getOrNull(at) ?: return 0
+        val part = parts.getOrNull(at) ?: return pending?.from ?: 0
         val length = part.text.length
         val heard = engine?.takeIf { it.ownSound }?.heard()
         if (heard != null) {
@@ -449,10 +570,16 @@ internal class ReadAloud(
 
     /** How long it takes from this character to the end, at the speed that is set. An estimate. */
     fun millisLeft(from: Int): Long =
-        ((spoken.length - from).coerceAtLeast(0) / (pace * choice().rate) * 1000).toLong()
+        (millis((spoken.length - from).coerceAtLeast(0)) / choice().rate).toLong()
+
+    /** How long so many characters take at normal speed. An estimate, too. */
+    override fun millis(characters: Int): Long = (characters / pace * 1000).toLong()
+
+    /** The character that is heard after so much time at normal speed. */
+    override fun placeAt(millis: Long): Int = (millis / 1000f * pace).toInt().coerceIn(0, spoken.length)
 
     /** The owner let go of the timeline there. A sentence is easier to follow from its beginning. */
-    fun jumpNear(place: Int) {
+    override fun jumpNear(place: Int) {
         val here = place()
         val sentence = SpokenText.sentenceStart(spoken, place)
         val target = if (place > here && sentence <= here) SpokenText.wordStart(spoken, place) else sentence
@@ -465,8 +592,14 @@ internal class ReadAloud(
         aim = null
         val current = engine ?: return
         if (!ready || reading == null || parts.isEmpty()) return
-        goTo(current, place)
+        if (paused) {
+            moveTo(place)
+            keepPlace()
+        } else {
+            goTo(current, place)
+        }
         tick()
+        changed()
     }
 
     private fun goTo(current: SpeechEngine, place: Int) {
@@ -506,8 +639,8 @@ internal class ReadAloud(
         val current = engine ?: return
         if (!ready) return
         current.setRate(choice().rate)
-        if (reading == null || current.ownSound || parts.isEmpty()) return
-        goTo(current, parts[at].start + letter)
+        if (reading != null && !paused && !current.ownSound && parts.isNotEmpty()) goTo(current, parts[at].start + letter)
+        changed()
     }
 
     private fun speak(request: Request) {
@@ -526,7 +659,8 @@ internal class ReadAloud(
         waiting = current.ownSound
         spoken = request.text
         parts = SpokenText.placed(request.text, pieces)
-        say(current, 0, 0)
+        if (request.from > 0) goTo(current, request.from) else say(current, 0, 0)
+        tick()
     }
 
     /** Hands over the parts from [first] on. */
@@ -582,6 +716,9 @@ internal class ReadAloud(
     }
 
     private fun halt() {
+        keepPlace()
+        paused = false
+        interrupted = false
         session++
         pending = null
         forgetPlace()
@@ -590,6 +727,7 @@ internal class ReadAloud(
         reading = null
         releaseFocus()
         unregisterNoisy()
+        changed()
     }
 
     private fun forgetPlace() {
@@ -603,6 +741,9 @@ internal class ReadAloud(
 
     private fun destroyEngine() {
         cancelIdle()
+        keepPlace()
+        paused = false
+        interrupted = false
         generation++
         session++
         ready = false
@@ -618,6 +759,7 @@ internal class ReadAloud(
             runCatching { old.stop() }
             runCatching { old.shutdown() }
         }
+        changed()
     }
 
     private fun scheduleIdle() {
@@ -688,7 +830,7 @@ internal class ReadAloud(
     }
 }
 
-/** The small bar above the composer that names the speaker and stops the reading. */
+/** The small bar above the composer and the tabs that names the speaker, pauses the reading and ends it. */
 @Composable
 internal fun ReadingBar(controller: NodController, reading: Reading, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 6.dp)) {
@@ -746,14 +888,23 @@ private fun ReadingLine(controller: NodController, reading: Reading) {
             )
         }
         Text(
-            text = stringResource(R.string.aloud_from, reading.speaker),
+            text = stringResource(if (controller.reader.paused) R.string.aloud_paused else R.string.aloud_from, reading.speaker),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClickLabel = stringResource(R.string.aloud_show), onClick = controller::showReading)
+                .padding(horizontal = 8.dp, vertical = 12.dp),
         )
         SpeedButton(controller)
+        if (controller.reader.paused) {
+            BarIcon(R.drawable.ic_play, stringResource(R.string.aloud_go_on), controller.reader::resume)
+        } else {
+            BarIcon(R.drawable.ic_pause, stringResource(R.string.aloud_pause), onClick = { controller.reader.pause() })
+        }
         BarIcon(R.drawable.ic_stop, stringResource(R.string.aloud_stop), controller::stopReading)
     }
 }

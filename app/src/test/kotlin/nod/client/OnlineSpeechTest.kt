@@ -412,7 +412,13 @@ class OnlineSpeechTest {
         stage.fetch()
         assertEquals(2, stage.texts.size)
         assertEquals(listOf(R.string.online_problem_busy), stage.notices)
-        assertNull(stage.reader.reading)
+        assertTrue("the owner can try again from there", stage.reader.paused)
+        stage.reader.resume()
+        idle()
+        stage.fetch()
+        assertEquals("only the missing part and the next one are asked for", 4, stage.texts.size)
+        assertEquals(2, stage.out.played.size)
+        assertFalse(stage.reader.paused)
     }
 
     @Test

@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s ist da.</string>
     <string name="app_version_get">Holen</string>
     <string name="whats_new">Neu in dieser Version</string>
-    <string name="whats_new_text">0.24.0\n\nBenachrichtigungen von Nachrichten haben jetzt den Knopf \"Gelesen\" und eine Uhr. Mit der Uhr meldet sich der Chat später wieder. Wie lange sie wartet, steht in den Einstellungen unter \"Benachrichtigungen\".\n\nWas du hier liest, gilt auch am Computer als gelesen und umgekehrt, sobald dein Nod das kann. Ob es so weit ist, steht in den Einstellungen.</string>
+    <string name="whats_new_text">0.25.0\n\nVorlesen läuft jetzt weiter, wenn der Bildschirm ausgeht, mit Knöpfen auf dem Sperrbildschirm wie bei Musik. Du kannst es anhalten, und die App merkt sich, wo du in einer Antwort warst.</string>
     <string name="about_app">Über die App</string>
     <string name="source_code">Quellcode auf GitHub</string>
 

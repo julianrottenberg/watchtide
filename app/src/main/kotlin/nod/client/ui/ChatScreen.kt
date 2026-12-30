@@ -761,9 +761,16 @@ private fun MessageActions(
                     controller.stopReading()
                 }
             } else if (readable) {
-                MenuLine(R.drawable.ic_volume_up, stringResource(R.string.aloud_read)) {
+                val begun = controller.placeIn(message) > 0
+                MenuLine(R.drawable.ic_volume_up, stringResource(if (begun) R.string.aloud_resume else R.string.aloud_read)) {
                     onClose()
                     controller.readAloud(message, botId)
+                }
+                if (begun) {
+                    MenuLine(R.drawable.ic_undo, stringResource(R.string.aloud_anew)) {
+                        onClose()
+                        controller.readAloud(message, botId, anew = true)
+                    }
                 }
             }
             if (message.shownText.isNotBlank()) {

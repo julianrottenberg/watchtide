@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,7 +34,6 @@ import nod.client.data.AppSettings
 import nod.client.data.DraftStore
 import nod.client.data.ReadingSource
 import nod.client.data.ReadingSpeed
-import nod.client.data.validHostname
 import nod.client.logic.SpeechAccount
 import nod.client.logic.SpeechProvider
 import nod.client.model.ModelParser
@@ -449,18 +449,26 @@ class ReadAloudScreenTest {
     }
 
     @Test
-    fun theReaderStopsWhenTheChatPageIsNoLongerShown() {
+    fun theBarStandsAboveTheTabsAndLeadsBackToTheChat() {
         startHelperChat()
         val message = checkNotNull(controller.pages[DraftStore.chatKey("bot-ada")]?.messages?.firstOrNull { it.isAssistant })
         compose.runOnUiThread { controller.readAloud(message, "bot-ada") }
         settle()
         assertNotNull(controller.reading)
-        compose.runOnUiThread {
-            controller.sampleMode = false
-            controller.settings = AppSettings(hostname = validHostname(null))
-        }
-        compose.waitForIdle()
-        assertNull(controller.reading)
+        compose.runOnUiThread { controller.open(Route.Chats) }
+        settle()
+        compose.onNodeWithText("Ada is reading aloud").assertIsDisplayed()
+        compose.onAllNodesWithText("Chats").onLast().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Pause").performClick()
+        settle()
+        assertTrue(controller.reader.paused)
+        compose.onNodeWithContentDescription("Go on").assertIsDisplayed()
+        compose.onNodeWithText("Ada is paused").performClick()
+        settle()
+        assertEquals(Route.Chat("bot-ada"), controller.route)
+        compose.onNodeWithContentDescription("Go on").performClick()
+        settle()
+        assertFalse(controller.reader.paused)
     }
 
     @Test

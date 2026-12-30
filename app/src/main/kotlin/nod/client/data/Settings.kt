@@ -185,6 +185,8 @@ data class AppSettings(
     /** The voice in the app reads, unless [aloudOnline]. */
     val aloudLocal: Boolean = false,
     val aloudLocalVoice: Int = 0,
+    /** Reading goes on when the screen turns dark or another app comes to the front. */
+    val aloudGoesOn: Boolean = true,
     val aloudProvider: SpeechProvider = SpeechProvider.OPENROUTER,
     val aloudAccounts: Map<SpeechProvider, SpeechAccount> = emptyMap(),
     /** A chat with unread answers opens at the first of them instead of at its end. */
@@ -288,6 +290,7 @@ object SettingsCodec {
         .put("aloudOnline", settings.aloudOnline)
         .put("aloudLocal", settings.aloudLocal)
         .put("aloudLocalVoice", settings.aloudLocalVoice)
+        .put("aloudGoesOn", settings.aloudGoesOn)
         .put("aloudProvider", settings.aloudProvider.wire)
         .put("aloudAccounts", encodeAccounts(settings.aloudAccounts))
         .put("unreadFirst", settings.unreadFirst)
@@ -370,6 +373,7 @@ object SettingsCodec {
             aloudOnline = json.optBoolean("aloudOnline", false),
             aloudLocal = json.optBoolean("aloudLocal", false),
             aloudLocalVoice = json.optInt("aloudLocalVoice", 0),
+            aloudGoesOn = json.optBoolean("aloudGoesOn", true),
             aloudProvider = SpeechProvider.fromWire(json.optString("aloudProvider", "")) ?: SpeechProvider.OPENROUTER,
             aloudAccounts = decodeAccounts(json.optJSONObject("aloudAccounts")),
             unreadFirst = json.optBoolean("unreadFirst", true),

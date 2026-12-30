@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s is available.</string>
     <string name="app_version_get">Get it</string>
     <string name="whats_new">New in this version</string>
-    <string name="whats_new_text">0.24.0\n\nNotifications of messages now have the button \"Read\" and a clock. The clock lets the chat come back later. How long it waits is in the settings under \"Notifications\".\n\nWhat you read here counts as read on your computer too, and the other way round, once your Nod can do it. The settings tell you.</string>
+    <string name="whats_new_text">0.25.0\n\nReading aloud goes on when the screen is off, with buttons on the lock screen like for music. You can pause it, and the app remembers where you were in an answer.</string>
     <string name="about_app">About the app</string>
     <string name="source_code">Source code on GitHub</string>
 

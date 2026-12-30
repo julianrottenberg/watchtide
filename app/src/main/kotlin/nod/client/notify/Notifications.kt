@@ -212,6 +212,7 @@ object NotificationChannels {
     const val APPROVALS = "nod_approvals"
     const val SUMMARIES = "nod_summaries"
     const val LOCKED = "nod_locked"
+    const val READING = "nod_reading"
     const val LIVE = "nod_live"
 
     fun ensure(context: Context) {
@@ -256,6 +257,14 @@ object NotificationChannels {
             NotificationChannel(
                 LOCKED,
                 context.getString(R.string.channel_locked),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC }
+        )
+        // It says only that something is read, so it may stand on the lock screen like any player.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                READING,
+                context.getString(R.string.channel_reading),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC }
         )

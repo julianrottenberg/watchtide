@@ -18,6 +18,7 @@ import nod.client.data.DraftStore
 import nod.client.logic.SpeechEnd
 import nod.client.model.ChatMessage
 import nod.client.net.HttpResponse
+import nod.client.notify.ReadingService
 import nod.client.ui.ChatPage
 import nod.client.ui.NodController
 import nod.client.ui.Route
@@ -77,6 +78,7 @@ class TalkTest {
 
     @Before
     fun start() {
+        ReadingService.reset()
         ShadowAudioRecord.setSource(
             object : ShadowAudioRecord.AudioRecordSource {
                 override fun readInByteArray(audioData: ByteArray, offsetInBytes: Int, sizeInBytes: Int, isBlocking: Boolean): Int {
@@ -239,6 +241,22 @@ class TalkTest {
         runFor(1_000)
         assertNull(talk.step)
         assertNull(controller.voice.recorder)
+    }
+
+    @Test
+    fun anotherAnswerReadInsteadGoesOnWithoutTheScreen() {
+        say()
+        val other = message("a0", "An older answer.")
+        answer(sent(), message("a1", "First answer."))
+        runFor(3_000) { engine.spoken.isNotEmpty() }
+        val app = shadowOf(RuntimeEnvironment.getApplication())
+        act { readAloud(other, null) }
+        assertNull("the conversation still holds it", app.nextStartedService)
+        runFor(1_000)
+        assertNull(talk.step)
+        assertEquals("a0", controller.reading?.messageId)
+        assertEquals(ReadingService::class.java.name, app.nextStartedService?.component?.className)
+        act { stopReading() }
     }
 
     @Test

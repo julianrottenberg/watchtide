@@ -43,6 +43,10 @@ N: android=http://schemas.android.com/apk/res/android
       E: uses-permission
         A: android:name(0x01010003)="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
       E: uses-permission
+        A: android:name(0x01010003)="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      E: uses-permission
+        A: android:name(0x01010003)="android.permission.WAKE_LOCK"
+      E: uses-permission
         A: android:name(0x01010003)="android.permission.RECEIVE_BOOT_COMPLETED"
       E: uses-permission
         A: android:name(0x01010003)="android.permission.RECORD_AUDIO"
@@ -187,6 +191,10 @@ N: android=http://schemas.android.com/apk/res/android
               E: property
                 A: android:name(0x01010003)="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 A: android:value(0x01010024)="Keeps a connection to the owner's own server to show its messages as they arrive"
+          E: service
+            A: android:name(0x01010003)="nod.client.notify.ReadingService"
+            A: android:exported(0x01010010)=false
+            A: android:foregroundServiceType(0x01010599)=0x00000002
           E: service
             A: android:name(0x01010003)="nod.client.notify.NotificationJobService"
             A: android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE"

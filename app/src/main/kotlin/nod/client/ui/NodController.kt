@@ -57,6 +57,7 @@ import nod.client.data.ColorChoice
 import nod.client.data.DraftStore
 import nod.client.data.LockAfter
 import nod.client.data.NotificationContent
+import nod.client.data.ReadingPlaces
 import nod.client.data.ReadingSource
 import nod.client.data.NotificationMode
 import nod.client.data.OutboxStore
@@ -130,6 +131,7 @@ import nod.client.net.WAY_REFUSED
 import nod.client.notify.LiveTask
 import nod.client.notify.NotificationPoster
 import nod.client.notify.NotificationScheduler
+import nod.client.notify.ReadingService
 import nod.client.notify.Reads
 import nod.client.notify.SignInAlert
 import nod.client.notify.Snoozes
@@ -274,7 +276,7 @@ class NodController(application: Application) : AndroidViewModel(application) {
     /** For tests: the speech engine the reader uses instead of the phone's. */
     internal var speechEngines: ((SpeechEngine.Listener) -> SpeechEngine)? = null
 
-    internal val reader = ReadAloud(
+    internal val reader: ReadAloud = ReadAloud(
         context = context,
         onNotice = { notice = text(it) },
         engineFactory = { listener ->
@@ -289,7 +291,8 @@ class NodController(application: Application) : AndroidViewModel(application) {
                 SpeechChoice(mapOf(SpokenLanguage.GERMAN to it.aloudGerman, SpokenLanguage.ENGLISH to it.aloudEnglish), it.aloudSpeed.rate)
             } ?: SpeechChoice()
         },
-    )
+        places = ReadingPlaces.on(context) { work -> if (!sampleMode) diskScope.launch { work() } },
+    ).also { it.changed = ::followReading }
     internal val reading: Reading? get() = reader.reading
 
     /** Setting up the service that reads aloud over the internet. */
@@ -402,6 +405,7 @@ class NodController(application: Application) : AndroidViewModel(application) {
             // What came due while the app was stopped shows now.
             if (!sampleMode && current.isValid()) runCatching { Snoozes.ring(context) }
             Reads.reload(context)
+            if (!sampleMode) reader.places.load()
             InitialData(loaded, waiting, stored)
         }
         val loaded = initial.settings
@@ -473,18 +477,35 @@ class NodController(application: Application) : AndroidViewModel(application) {
         if (chat == null || chat.messageId != null || DraftStore.chatKey(chat.botId) != voice.recordingKey) voice.pauseRecording()
         if (talk.step != null && (chat == null || chat.messageId != null || !talk.isIn(DraftStore.chatKey(chat.botId)))) talk.stop()
         reading?.let { current ->
-            if (chat == null || DraftStore.chatKey(chat.botId) != current.chatKey) reader.stop()
+            // A sample belongs to its page. An answer goes on, as music would.
+            if (current.chatKey == ReadAloud.SAMPLE) reader.stop()
         }
     }
 
     /** The chat page left the screen, such as behind the app lock. Turning the phone does not count. */
     fun stopReadingOnLeave(route: Route.Chat) {
         if (talk.isIn(DraftStore.chatKey(route.botId))) talk.stop()
-        if (reading?.chatKey == DraftStore.chatKey(route.botId)) reader.stop()
     }
 
-    /** Reads one answer aloud, stopping whatever was read before. */
-    fun readAloud(message: ChatMessage, botId: String?) {
+    /** Whether what is read now is heard when the app is no longer on the screen. */
+    private val readingGoesOn: Boolean
+        get() = talk.step == null && settings?.aloudGoesOn != false && reading.let { it != null && it.chatKey != ReadAloud.SAMPLE }
+
+    internal fun followReading() = ReadingService.follow(context, reader, readingGoesOn)
+
+    /** The chat of the answer that is read. */
+    fun showReading() {
+        val key = reading?.chatKey ?: return
+        val botId = appState?.bots?.firstOrNull { DraftStore.chatKey(it.id) == key }?.id
+        if (botId != null || key == DraftStore.chatKey(null)) open(Route.Chat(botId))
+    }
+
+    /** Where this answer was left the last time, or 0. */
+    internal fun placeIn(message: ChatMessage): Int =
+        SpokenText.of(message, text(R.string.aloud_code_block))?.let { reader.places.of(message.id, it) } ?: 0
+
+    /** Reads one answer aloud, stopping whatever was read before. It goes on where the owner left it, unless [anew]. */
+    fun readAloud(message: ChatMessage, botId: String?, anew: Boolean = false) {
         val spoken = SpokenText.of(message, text(R.string.aloud_code_block)) ?: return
         val speaker = if (botId == null) {
             message.speakerName ?: text(R.string.chat_title_nod)
@@ -492,7 +513,9 @@ class NodController(application: Application) : AndroidViewModel(application) {
             appState?.bots?.firstOrNull { it.id == botId }?.name?.trim().orEmpty().ifBlank { text(R.string.helper_default) }
         }
         voice.makeRoomForSound()
-        reader.start(message.id, DraftStore.chatKey(botId), speaker, spoken)
+        // In a conversation every answer is new.
+        val from = if (anew || talk.step != null) 0 else SpokenText.sentenceStart(spoken, reader.places.of(message.id, spoken))
+        reader.start(message.id, DraftStore.chatKey(botId), speaker, spoken, from)
     }
 
     fun stopReading() = reader.stop()
@@ -1119,6 +1142,7 @@ class NodController(application: Application) : AndroidViewModel(application) {
         withContext(diskDispatcher) {
             runCatching { drafts.clearAll() }
             Reads.clear(context)
+            reader.places.clear()
             runCatching { outboxStore.save(emptyList()) }
         }
     }
@@ -1696,7 +1720,7 @@ class NodController(application: Application) : AndroidViewModel(application) {
     fun left() {
         talk.stop()
         voice.pauseRecording()
-        stopReading()
+        if (!readingGoesOn) stopReading()
         setup.lockVault()
         keeper.flush()
         ioScope.launch { Tunnels.shared.clear() }

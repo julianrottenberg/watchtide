@@ -52,5 +52,4 @@
     <string name="notify_snooze_text">Ein Tipp auf die Uhr, und der Chat meldet sich dann wieder. Um Strom zu sparen, braucht Android manchmal bis zu zehn Minuten länger, und bis zu einer Stunde, wenn das Telefon lange unbenutzt liegt.</string>
     <string name="share_reads_title">Gelesenes abgleichen</string>
     <string name="share_reads_desc">Was du hier liest, gilt auch am Computer als gelesen und umgekehrt.</string>
-    <string name="share_reads_missing">Dein Nod kann das noch nicht. Was du hier liest, ist nur auf diesem Telefon als gelesen markiert.</string>
 </resources>

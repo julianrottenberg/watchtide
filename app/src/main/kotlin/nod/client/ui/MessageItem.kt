@@ -254,9 +254,10 @@ private fun ReadButton(controller: NodController, message: ChatMessage, botId: S
     val codeLabel = stringResource(R.string.aloud_code_block)
     if (remember(message, codeLabel) { SpokenText.of(message, codeLabel) } == null) return
     val on = controller.reading?.messageId == message.id
+    val start = if (controller.placeIn(message) > 0) R.string.aloud_resume else R.string.aloud_read
     BarIcon(
         icon = if (on) R.drawable.ic_stop else R.drawable.ic_volume_up,
-        label = stringResource(if (on) R.string.aloud_stop else R.string.aloud_read),
+        label = stringResource(if (on) R.string.aloud_stop else start),
         onClick = { if (on) controller.stopReading() else controller.readAloud(message, botId) },
         modifier = Modifier.offset(x = (-12).dp),
     )

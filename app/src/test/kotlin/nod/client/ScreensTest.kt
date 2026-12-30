@@ -246,7 +246,7 @@ class ScreensTest {
         compose.runOnUiThread { controller.setHome { it.copy(notificationContent = nod.client.data.NotificationContent.FULL_TEXT) } }
         open(Route.Settings)
         open(Route.Page(SettingsPage.NOTIFICATIONS))
-        compose.onNodeWithText(compose.activity.getString(R.string.share_reads_title)).performScrollTo()
+        compose.onNodeWithText(compose.activity.getString(R.string.notify_snooze_title)).performScrollTo()
         shoot("$look-09d-notification-buttons")
         compose.onNodeWithText(compose.activity.getString(R.string.notify_snooze_title)).performClick()
         compose.waitForIdle()

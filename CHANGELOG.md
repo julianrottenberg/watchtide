@@ -26,7 +26,7 @@ Fixed
 - The vault shows where Nod used entries even when none is left.
 - Quotation marks in the German texts, and the widget still had the sign of an earlier name.
 
-Door: three more routes that only read, `GET /api/vault/activity`, `GET /api/trust/commands/:id` and `GET /api/usage/work`, and two for Nod's voices, `POST /api/speech/preview` and `POST /api/speech/voices/refresh`.
+Door: three more routes that only read, `GET /api/vault/activity`, `GET /api/trust/commands/:id` and `GET /api/usage/work`, and two for Nod's voices, `POST /api/speech/preview` and `POST /api/speech/voices/refresh`. The route of 0.24.0, `POST /api/chat-reads`, is out again: Nod has no such route.
 
 ## 0.25.0 (code 26)
 

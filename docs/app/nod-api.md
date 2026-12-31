@@ -35,7 +35,7 @@ must equal the server's configured `NOD_PUBLIC_URL` host (`src/server/access.ts:
 | One task | `GET /api/tasks/:id` | `{task,events[]}`; an event has `id`, `type` (`step`, `tool_complete`, `tool_failed`, `message`), `summary`, `site`, `runId`, `parentRunId`, `createdAt`, oldest first. It does not name the schedule that started a task (`src/server/tasks.ts:1258-1289`). |
 | Prepared work | `GET /api/prepared/:id` | What Nod got ready by itself: `title`, `draft`, `unknowns[]`, `sources[{label,url}]`, `state`, `updatedAt` (`src/server/proactivity.ts:367`). |
 | Preferences | `GET`/`PATCH /api/preferences` | The app reads and writes `quietHoursEnabled`, `quietStart`, `quietEnd`, `timeZone`, `proactivePaused`, `speechReply`, `speechVoice` (`src/server/triage.ts:81-89`). |
-| What was read | `POST /api/chat-reads` | `{chatId,at}`; `chatId` is `main` or a helper's id. `GET /api/state` then has `chatReads`, the time per chat. Not part of Nod: a patch on the owner's server adds both, and without `chatReads` the app never asks. |
+| What was read | `POST /api/chat-reads` | `{chatId,at}`; `chatId` is `main` or a helper's id. `GET /api/state` then has `chatReads`, the time per chat. The door refuses it, because Nod has no such route. Not part of Nod: only a patched Nod would have both, and without `chatReads` the app never asks. |
 | Speech abilities | `GET /api/speech` | `transcription` false: the server cannot write a voice message down. |
 | Voices of Nod | `POST /api/speech/preview`, `POST /api/speech/voices/refresh` | The first takes `{voice,locale}`, `voice` null for the usual one, and answers with the sound of one fixed sentence. The service behind the voice may charge for it, so only a tap asks. The door sets no limit: a key that was stolen can already send messages, which cost more. Revoking the key ends both. The second answers like `GET /api/speech`. |
 | Schedules | `GET /api/schedules`, `PATCH`/`DELETE /api/schedules/:id`, `.../run`, `.../runs/:turnId/stop` | Changes carry `expectedRevision`. |
@@ -106,7 +106,6 @@ PATCH /api/preferences
 GET /api/messages
 GET /api/messages/search
 GET /api/messages/around/:id
-POST /api/chat-reads
 POST /api/messages
 POST /api/messages/audio
 POST /api/messages/:id/reaction

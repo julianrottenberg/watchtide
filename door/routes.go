@@ -24,7 +24,6 @@ PATCH /api/preferences
 GET /api/messages
 GET /api/messages/search
 GET /api/messages/around/:id
-POST /api/chat-reads
 POST /api/messages
 POST /api/messages/audio
 POST /api/messages/:id/reaction

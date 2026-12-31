@@ -79,8 +79,24 @@ The server needs systemd and the address from above. Nod's settings are expected
 - `sudo -u nod-door nod-door app-version <code> <name>`, for example `app-version 15 0.14.0`, tells
   the phones the newest app. The app then says that it is available, nothing else. `<code>` is the
   app's version code. Run it as `nod-door`: the service has to be able to read the file.
-- To update the door: build, install over `/usr/local/bin/nod-door`,
-  `sudo systemctl restart nod-door`.
+
+## Update, and go back
+
+An app that asks for a route the installed door does not know gets "The phone may not do this" there;
+everything else keeps working. `CHANGELOG.md` names the releases that need a new door.
+
+1. Build as in step 1 above, from the commit of the app's release. Copy the file to the server.
+2. Keep the old one, put the new one in place and start it. Phones lose their connection for a
+   second and stay paired; Nod itself is not touched:
+
+        sudo cp -p /usr/local/bin/nod-door /usr/local/bin/nod-door.old
+        sudo install -m 755 nod-door /usr/local/bin/nod-door
+        sudo systemctl restart nod-door
+
+3. Check: `systemctl is-active nod-door` says `active`, `sudo -u nod-door nod-door list` still names
+   the phones, and step 6 above still answers `"code":"unpaired"`.
+
+To go back, install `nod-door.old` the same way and restart. The file of phones is the same for both.
 
 ## Preferences
 

@@ -196,6 +196,11 @@ N: android=http://schemas.android.com/apk/res/android
             A: android:exported(0x01010010)=false
             A: android:foregroundServiceType(0x01010599)=0x00000002
           E: service
+            A: android:name(0x01010003)="nod.client.pdf.PdfService"
+            A: android:exported(0x01010010)=false
+            A: android:process(0x01010011)=":pdf"
+            A: android:isolatedProcess(0x010103a9)=true
+          E: service
             A: android:name(0x01010003)="nod.client.notify.NotificationJobService"
             A: android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE"
             A: android:exported(0x01010010)=false

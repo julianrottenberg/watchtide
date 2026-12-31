@@ -1,33 +1,37 @@
 package nod.client.net
 
 import nod.client.logic.AppSignIn
-import nod.client.model.AppVersion
-import nod.client.model.AppVersionParser
-import nod.client.model.PreparedWork
-import nod.client.model.PreparedWorkParser
-import nod.client.model.TaskCommand
-import nod.client.model.TaskDetail
-import nod.client.model.TaskDetailParser
 import nod.client.model.AgentParser
 import nod.client.model.AppConnection
 import nod.client.model.AppSetup
+import nod.client.model.AppVersion
+import nod.client.model.AppVersionParser
 import nod.client.model.Channels
+import nod.client.model.CommandRun
+import nod.client.model.InsightParser
 import nod.client.model.Memory
 import nod.client.model.MemoryArea
 import nod.client.model.ModelSelection
 import nod.client.model.ModelsView
 import nod.client.model.NodPreferences
 import nod.client.model.PreferencesParser
+import nod.client.model.PreparedWork
+import nod.client.model.PreparedWorkParser
 import nod.client.model.ScheduleModel
 import nod.client.model.SetupParser
 import nod.client.model.SetupProgress
 import nod.client.model.SignInStart
+import nod.client.model.Spending
+import nod.client.model.TaskCommand
+import nod.client.model.TaskDetail
+import nod.client.model.TaskDetailParser
 import nod.client.model.Usage
 import nod.client.model.UsageCursor
 import nod.client.model.UsagePage
 import nod.client.model.UsageSteps
 import nod.client.model.VaultDetails
 import nod.client.model.VaultEntry
+import nod.client.model.VaultUses
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -247,6 +251,18 @@ fun NodApiClient.usageSteps(entryId: String, offset: Int): UsageSteps =
 
 fun NodApiClient.usageBefore(cursor: UsageCursor): UsagePage =
     SetupParser.usagePage(requestJson("GET", "/api/trust/entries?at=" + encode(cursor.at) + "&id=" + encode(cursor.id)))
+
+/** What the last 30 days cost, by what it was for. */
+fun NodApiClient.spending(): Spending = InsightParser.spending(requestJson("GET", "/api/usage/work"))
+
+/** What a command printed. */
+fun NodApiClient.commandRun(id: String): CommandRun =
+    InsightParser.command(requestJson("GET", "/api/trust/commands/" + idOf(id, "command")))
+
+/** Where Nod used the saved logins and cards, the newest first. */
+fun NodApiClient.vaultUses(cursor: UsageCursor? = null): VaultUses = InsightParser.vaultUses(
+    requestJson("GET", "/api/vault/activity" + cursor?.let { "?at=" + encode(it.at) + "&id=" + encode(it.id) }.orEmpty()),
+)
 
 /** Null takes the limit away. */
 fun NodApiClient.setMonthlyLimit(usd: Double?): JSONObject =

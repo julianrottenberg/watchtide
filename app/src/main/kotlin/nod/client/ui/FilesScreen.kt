@@ -382,6 +382,7 @@ private fun FilePreview(controller: NodController, artifact: Artifact, known: Bo
             ChatPicture(controller, artifact.id, artifact.name, known = artifact, maxHeight = 440.dp)
         }
         type == AttachmentLogic.FileType.AUDIO -> AudioPlayer(controller, artifact)
+        type == AttachmentLogic.FileType.PDF && artifact.size <= MAX_PDF_BYTES && !controller.sampleMode -> PdfPreview(controller, artifact)
         TextPreview.fits(artifact.mimeType, artifact.name, artifact.size) -> TextFilePreview(controller, artifact)
         else -> Panel(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Icon(

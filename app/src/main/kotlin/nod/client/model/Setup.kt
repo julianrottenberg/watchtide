@@ -1,5 +1,6 @@
 package nod.client.model
 
+import nod.client.logic.ClipboardText
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -204,8 +205,9 @@ data class UsageStep(
     val because: String,
     val quote: String,
     val failed: Boolean,
-    /** What a command printed is not here. The app shows the command itself. */
     val command: String?,
+    /** What it printed is read with this id, and only when the owner asks. */
+    val commandId: String? = null,
 )
 
 data class UsageSteps(val steps: List<UsageStep>, val total: Int)
@@ -425,17 +427,17 @@ object SetupParser {
         return UsageEntry(
             id = id,
             at = text(json, "at"),
-            title = text(json, "title"),
+            title = shown(text(json, "title")),
             source = text(json, "source"),
-            error = textOrNull(json, "error"),
+            error = textOrNull(json, "error")?.let(::shown),
             costUsd = number(json, "costUsd"),
             pricing = text(json, "pricing"),
             actions = list(json, "actions").map { action ->
                 val because = action.optJSONObject("because")
                 UsageAction(
-                    text = listOf(text(action, "label"), text(action, "target")).filter { it.isNotBlank() }.joinToString(": "),
+                    text = listOf(text(action, "label"), text(action, "target")).filter { it.isNotBlank() }.joinToString(": ").let(::shown),
                     because = because?.let { if (it.optBoolean("whole", false)) "asked" else text(it, "kind") }.orEmpty(),
-                    quote = because?.let { text(it, "text") }.orEmpty(),
+                    quote = because?.let { shown(text(it, "text")) }.orEmpty(),
                     read = action.optBoolean("read", false),
                 )
             },
@@ -448,15 +450,19 @@ object SetupParser {
             UsageStep(
                 at = text(step, "at"),
                 kind = text(step, "kind"),
-                text = listOf(text(step, "title"), text(step, "detail")).filter { it.isNotBlank() }.joinToString(": "),
+                text = listOf(text(step, "title"), text(step, "detail")).filter { it.isNotBlank() }.joinToString(": ").let(::shown),
                 because = because?.let { if (it.optBoolean("whole", false)) "asked" else text(it, "kind") }.orEmpty(),
-                quote = because?.let { text(it, "text") }.orEmpty(),
+                quote = because?.let { shown(text(it, "text")) }.orEmpty(),
                 failed = step.optBoolean("failed", false),
-                command = step.optJSONObject("command")?.let { textOrNull(it, "command") },
+                command = step.optJSONObject("command")?.let { textOrNull(it, "command") }?.let { ClipboardText.mark(it) },
+                commandId = step.optJSONObject("command")?.let { textOrNull(it, "id") },
             )
         }
         return UsageSteps(steps, json.optInt("total", steps.size))
     }
+
+    /** Other programs and pages wrote part of this, so nothing hidden stays hidden (CON-2). */
+    private fun shown(text: String): String = ClipboardText.mark(text, keepEmoji = true)
 
     fun usage(json: JSONObject): Usage {
         val week = json.optJSONObject("week") ?: JSONObject()

@@ -25,8 +25,14 @@ import nod.client.MainActivity
 import nod.client.R
 import nod.client.ui.speechAttributes
 
-/** What is read aloud, as far as a player has to know it. All of it belongs to the main thread. */
+/**
+ * What is read aloud or played, as far as a player has to know it. All of it belongs to the main thread.
+ * A text is measured in characters, a voice message in thousandths of a second.
+ */
 interface Audible {
+    /** The fixed words a player shows for it. */
+    val name: Int
+
     /** Something is read or paused. */
     val going: Boolean
     val paused: Boolean
@@ -54,7 +60,7 @@ interface Audible {
 }
 
 /**
- * Keeps an answer that is read aloud going while the screen is dark or another app is in front, and
+ * Keeps an answer that is read aloud or a voice message going while the screen is dark or another app is in front, and
  * shows the buttons of a player for it. What other apps and the lock screen see of it are fixed words:
  * never the text, nor who wrote it. The reading itself stays with whoever is [Audible].
  */
@@ -108,7 +114,7 @@ class ReadingService : Service() {
         val paused = current.paused
         player.setMetadata(
             MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, getString(R.string.aloud_player))
+                .putString(MediaMetadata.METADATA_KEY_TITLE, getString(current.name))
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.app_name))
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, current.millis(current.length))
                 .build(),
@@ -163,7 +169,7 @@ class ReadingService : Service() {
         return Notification.Builder(this, NotificationChannels.READING)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(getColor(R.color.ic_launcher_background))
-            .setContentTitle(getString(R.string.aloud_player))
+            .setContentTitle(getString(reader?.name ?: R.string.aloud_player))
             .setContentText(getString(R.string.app_name))
             .setContentIntent(open)
             .setDeleteIntent(button(STOP))

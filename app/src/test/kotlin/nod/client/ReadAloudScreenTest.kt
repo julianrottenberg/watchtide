@@ -1,14 +1,13 @@
 package nod.client
 
-import androidx.compose.ui.test.click
 import android.Manifest
 import android.os.Looper
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import java.io.File
@@ -43,6 +43,7 @@ import nod.client.ui.NodController
 import nod.client.ui.Route
 import nod.client.ui.Samples
 import nod.client.ui.SettingsPage
+import nod.client.ui.setHome
 import nod.client.voice.VoicePack
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -91,6 +92,21 @@ class ReadAloudScreenTest {
     private fun settle() {
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdle()
+    }
+
+    @Test
+    fun theBarStandsOnEveryPage() {
+        startHelperChat()
+        compose.onNodeWithText("Draft the plan").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Read aloud").performClick()
+        settle()
+        for (route in listOf(Route.SearchAll, Route.Page(SettingsPage.ABOUT), Route.Settings, Route.Chats)) {
+            compose.runOnUiThread { controller.open(route) }
+            compose.waitForIdle()
+            compose.onNodeWithText("Ada is reading aloud").assertIsDisplayed()
+            compose.onAllNodesWithContentDescription("Stop reading").assertCountEquals(1)
+        }
     }
 
     @Test

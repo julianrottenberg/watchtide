@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.ViewModelProvider
+import java.io.ByteArrayOutputStream
+import java.io.File
 import nod.client.data.DraftStore
 import nod.client.logic.ConnectionState
 import nod.client.logic.OutgoingMessage
@@ -22,6 +24,8 @@ import nod.client.ui.ReplyTarget
 import nod.client.ui.Route
 import nod.client.ui.Samples
 import nod.client.ui.SettingsPage
+import nod.client.ui.discard
+import nod.client.ui.retryAround
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -35,8 +39,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAudioRecord
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** What the owner wrote, said, typed or was reading must still be there afterwards. */
 @RunWith(RobolectricTestRunner::class)

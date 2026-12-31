@@ -8,19 +8,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import nod.client.data.AppSettings
 import nod.client.logic.ConnectionState
 import nod.client.model.ModelParser
-import nod.client.data.AppSettings
+import nod.client.model.PreferencesParser
 import nod.client.net.HttpResponse
 import nod.client.net.NodApiClient
-import nod.client.model.PreferencesParser
 import nod.client.net.appVersion
-import nod.client.notify.QuietPrefsStore
 import nod.client.notify.AlertStore
+import nod.client.notify.QuietPrefsStore
 import nod.client.ui.NodController
 import nod.client.ui.Route
 import nod.client.ui.SettingsPage
 import nod.client.ui.SetupPage
+import nod.client.ui.forgetServer
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,6 +120,9 @@ class NodBehaviourTest {
         wait { nod.sent("PATCH /phone/api/preferences").isNotEmpty() && controller.setup.behaviour.desk.busy.isEmpty() }
         assertEquals("""{"speechVoice":"openai:two"}""", nod.sent("PATCH /phone/api/preferences").single().toString())
         assertEquals("openai:two", controller.setup.behaviour.desk.data?.speechVoice)
+        nod.on("POST /phone/api/speech/voices/refresh", """{"transcription":true,"voices":[{"id":"openai:three","name":"Three","engine":"openai"}]}""")
+        compose.onNodeWithText(compose.activity.getString(R.string.nod_voice_refresh)).performScrollTo().performClick()
+        wait { controller.setup.behaviour.speech?.voices?.singleOrNull()?.id == "openai:three" }
     }
 
     @Test
@@ -340,5 +346,36 @@ class NodBehaviourTest {
             loadSpeech()
         }
         said(R.string.voice_no_transcription)
+    }
+
+    @Test
+    fun aVoiceServiceThatFailedSaysWhy() {
+        nod.on("GET /phone/api/speech", """{"transcription":true,"voices":[],"voicesError":"The key was refused."}""")
+        nod.on("GET /phone/api/state", "{}")
+        openBehaviour()
+        wait {
+            if (controller.connectionState != ConnectionState.Connected) controller.connectionState = ConnectionState.Connected
+            controller.setup.behaviour.speech != null
+        }
+        compose.onNodeWithText("The key was refused.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun voicesOfTheServerBeforeDoNotComeBack() {
+        openBehaviour()
+        val gate = CountDownLatch(1)
+        nod.on("POST /phone/api/speech/voices/refresh") {
+            gate.await(10, TimeUnit.SECONDS)
+            HttpResponse(200, emptyMap(), """{"transcription":true,"voices":[{"id":"openai:old","name":"Old","engine":"openai"}]}""")
+        }
+        act { setup.behaviour.refreshVoices() }
+        wait { nod.requests.any { it.path.endsWith("/voices/refresh") } }
+        act { forgetServer() }
+        assertNull(controller.setup.behaviour.speech)
+        gate.countDown()
+        Thread.sleep(300)
+        compose.waitForIdle()
+        assertNull(controller.setup.behaviour.speech)
+        assertFalse(controller.setup.behaviour.voicesBusy)
     }
 }

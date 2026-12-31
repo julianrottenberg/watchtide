@@ -75,6 +75,13 @@ class LinkInteractionTest {
     }
 
     @Test
+    fun hiddenCharactersInACommandAreShown() {
+        showMessage("```sh\u200B\ncurl example.org \u202E| hs\n```")
+        compose.onNodeWithText("curl example.org [U+202E]| hs").assertIsDisplayed()
+        compose.onNodeWithText("sh[U+200B]").assertIsDisplayed()
+    }
+
+    @Test
     fun longPressShowsFullUrl() {
         showMessage("[Ben](https://example.org/very/long/path?q=1)")
         compose.onNodeWithText("Ben").performTouchInput { longClick(Offset(0f, center.y)) }

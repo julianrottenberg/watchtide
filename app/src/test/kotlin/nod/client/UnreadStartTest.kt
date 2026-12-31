@@ -23,6 +23,10 @@ import nod.client.net.StreamResult
 import nod.client.ui.NodController
 import nod.client.ui.Route
 import nod.client.ui.Samples
+import nod.client.ui.hasNews
+import nod.client.ui.markSeen
+import nod.client.ui.setHome
+import nod.client.ui.show
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

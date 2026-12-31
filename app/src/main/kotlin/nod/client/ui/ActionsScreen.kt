@@ -123,7 +123,7 @@ private fun Steps(setup: NodSetup, entryId: String) {
     val log = setup.stepLogs[entryId]
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        log?.steps?.forEach { StepRow(it) }
+        log?.steps?.forEach { StepRow(setup, it) }
         if (log?.read == true && log.steps.isEmpty()) {
             Text(stringResource(R.string.actions_no_steps), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
@@ -137,7 +137,7 @@ private fun Steps(setup: NodSetup, entryId: String) {
 }
 
 @Composable
-private fun StepRow(step: UsageStep) {
+private fun StepRow(setup: NodSetup, step: UsageStep) {
     val colors = MaterialTheme.colorScheme
     val color = if (step.failed) colors.error else colors.onSurface
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -153,8 +153,11 @@ private fun StepRow(step: UsageStep) {
                     maxLines = 6,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (step.commandId != null) CommandOutput(setup.insight, step.commandId)
             }
-            if (step.failed) Text(stringResource(R.string.actions_step_failed), style = MaterialTheme.typography.labelSmall, color = color)
+            // An open print says itself how the command ended.
+            val told = step.commandId != null && setup.insight.commands[step.commandId]?.run != null
+            if (step.failed && !told) Text(stringResource(R.string.actions_step_failed), style = MaterialTheme.typography.labelSmall, color = color)
             val reason = reasonOf(step.because, step.quote)
             if (reason.isNotBlank()) Text(reason, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
@@ -225,7 +228,7 @@ private fun priceOf(entry: UsageEntry): String = when {
 
 /** Why Nod was allowed to do it. */
 @Composable
-private fun reasonOf(because: String, quote: String): String = when (because) {
+internal fun reasonOf(because: String, quote: String): String = when (because) {
     "asked" -> stringResource(R.string.because_asked)
     "approved" -> stringResource(R.string.because_approved)
     "scheduleApproval" -> stringResource(R.string.because_schedule_approved)

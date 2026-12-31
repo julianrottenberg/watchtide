@@ -8,6 +8,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import nod.client.data.AppSettings
 import nod.client.data.ChatArchive
 import nod.client.data.DraftStore
@@ -22,6 +28,18 @@ import nod.client.ui.NodController
 import nod.client.ui.ReplyTarget
 import nod.client.ui.Route
 import nod.client.ui.TasksScreen
+import nod.client.ui.answerApproval
+import nod.client.ui.dismiss
+import nod.client.ui.isWorking
+import nod.client.ui.messagesOf
+import nod.client.ui.pass
+import nod.client.ui.react
+import nod.client.ui.resetConversation
+import nod.client.ui.retryTurn
+import nod.client.ui.searchMessages
+import nod.client.ui.send
+import nod.client.ui.setKeepChats
+import nod.client.ui.stopTurn
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -37,12 +55,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import java.io.File
-import java.time.Instant
-import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 class OfflineControllerTest {

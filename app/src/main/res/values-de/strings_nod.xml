@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s ist da.</string>
     <string name="app_version_get">Holen</string>
     <string name="whats_new">Neu in dieser Version</string>
-    <string name="whats_new_text">0.25.0\n\nVorlesen läuft jetzt weiter, wenn der Bildschirm ausgeht, mit Knöpfen auf dem Sperrbildschirm wie bei Musik. Du kannst es anhalten, und die App merkt sich, wo du in einer Antwort warst.</string>
+    <string name="whats_new_text">0.26.0\n\nSprachnachrichten laufen jetzt auch bei dunklem Bildschirm weiter, wie das Vorlesen. PDFs öffnen sich direkt in der App, Seite für Seite. Neu ist auch, was einzelne Aufgaben gekostet haben, wo Nod deinen Tresor benutzt hat und was ein Befehl ausgegeben hat.</string>
     <string name="about_app">Über die App</string>
     <string name="source_code">Quellcode auf GitHub</string>
 
@@ -53,6 +53,49 @@
     <string name="zone_pick">Zeitzone</string>
     <string name="zone_search">Suchen</string>
 
+    <string name="pdf_page">Seite %1$d von %2$d</string>
+    <string name="pdf_back">Vorige Seite</string>
+    <string name="pdf_next">Nächste Seite</string>
+    <string name="spending_title">Letzte 30 Tage</string>
+    <string name="spending_chat">Chats</string>
+    <string name="spending_schedules">Zeitpläne</string>
+    <string name="spending_background">Arbeit im Hintergrund</string>
+    <string name="spending_dearest">Teuerste Zeitpläne</string>
+    <string name="vault_uses">Wo Nod sie benutzt hat</string>
+    <string name="vault_week">Diese Woche: %1$s</string>
+    <plurals name="vault_week_logins">
+        <item quantity="one">%d Anmeldung</item>
+        <item quantity="other">%d Anmeldungen</item>
+    </plurals>
+    <plurals name="vault_week_payments">
+        <item quantity="one">%d Zahlung</item>
+        <item quantity="other">%d Zahlungen</item>
+    </plurals>
+    <plurals name="vault_week_held">
+        <item quantity="one">%d Mal angehalten</item>
+        <item quantity="other">%d Mal angehalten</item>
+    </plurals>
+    <string name="vault_some_site">einer Website</string>
+    <string name="vault_use_login">Bei %1$s angemeldet</string>
+    <string name="vault_use_session">Gespeicherte Sitzung bei %1$s geöffnet</string>
+    <string name="vault_use_code">Code bei %1$s eingegeben</string>
+    <string name="vault_use_card">Karte bei %1$s benutzt</string>
+    <string name="vault_use_card_amount">Karte für %1$s bei %2$s benutzt</string>
+    <string name="vault_use_uncertain">Ausgang bei %1$s unklar</string>
+    <string name="vault_use_rule">Zugriff auf %1$s geändert</string>
+    <string name="vault_use_card_rule">Erlaubnis zum Bezahlen geändert</string>
+    <string name="vault_use_seen">Login für %1$s angesehen</string>
+    <string name="vault_use_card_seen">Gespeicherte Karte angesehen</string>
+    <string name="vault_use_not_signed_in">Nicht bei %1$s angemeldet</string>
+    <string name="vault_use_not_paid">Nicht bei %1$s bezahlt</string>
+    <string name="vault_use_asked_login">Gefragt, ob es sich bei %1$s anmelden darf</string>
+    <string name="vault_use_asked_pay">Gefragt, ob es bei %1$s bezahlen darf</string>
+    <string name="command_show">Ausgabe zeigen</string>
+    <string name="command_hide">Ausgabe ausblenden</string>
+    <string name="command_again">Neu lesen</string>
+    <string name="command_running">Läuft noch</string>
+    <string name="command_exit">Mit Fehlercode %1$d beendet</string>
+    <string name="command_silent">Der Befehl hat nichts ausgegeben.</string>
     <string name="files_no_preview">Diese Datei lässt sich hier nicht zeigen. Lade sie herunter, um sie zu öffnen.</string>
     <string name="third_party_notices_title">Bibliotheken und ihre Lizenzen</string>
 
@@ -100,4 +143,11 @@
     <string name="task_stopped_cleared">Der Chat wurde geleert.</string>
     <string name="task_stopped_helper_gone">Ihr Helfer wurde entfernt.</string>
     <string name="task_stopped_schedule">Ihr Plan wurde geändert, pausiert oder gelöscht, oder ein neuer Lauf hat begonnen.</string>
+    <string name="audio_show">Zur Aufnahme</string>
+    <string name="audio_stop">Beenden</string>
+    <string name="spending_tasks">Teuerste Aufgaben</string>
+    <string name="nod_voice_try">Anhören</string>
+    <string name="nod_voice_stop">Beenden</string>
+    <string name="nod_voice_loading">Lädt, Tippen bricht ab</string>
+    <string name="nod_voice_refresh">Stimmen neu laden</string>
 </resources>

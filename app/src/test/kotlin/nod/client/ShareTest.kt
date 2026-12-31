@@ -5,8 +5,8 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
 import android.database.Cursor
-import android.graphics.Bitmap
 import android.database.MatrixCursor
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import java.io.File
+import java.util.concurrent.CountDownLatch
 import nod.client.data.AppSettings
 import nod.client.data.DraftStore
 import nod.client.data.ShareStaging
@@ -34,6 +36,9 @@ import nod.client.logic.StagedFile
 import nod.client.model.ModelParser
 import nod.client.ui.NodController
 import nod.client.ui.Route
+import nod.client.ui.answer
+import nod.client.ui.type
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,7 +48,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
-import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -52,8 +56,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
-import java.io.File
-import java.util.concurrent.CountDownLatch
 
 /** Another app's share opens a page that sends nothing; the owner picks a chat (APP-3). */
 @RunWith(RobolectricTestRunner::class)

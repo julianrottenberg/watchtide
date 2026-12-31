@@ -30,6 +30,10 @@ import nod.client.ui.CameraApp
 import nod.client.ui.NodCamera
 import nod.client.ui.NodController
 import nod.client.ui.UploadState
+import nod.client.ui.retryUpload
+import nod.client.ui.setPhotosUnchanged
+import nod.client.ui.upload
+import nod.client.ui.uploadStaged
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -160,7 +160,7 @@ data class AppSettings(
     val startPage: StartPage = StartPage.CHATS,
     /** Reply, Approve and Decline buttons on notifications (ACT-6). Each opens a screen that asks again. */
     val notificationActions: Boolean = true,
-    /** How long the clock on a notification puts its chat away. */
+    /** How long "Later" on a notification puts its chat away. */
     val snoozeTime: SnoozeTime = SnoozeTime.HOUR,
     /** What was read here counts as read on the owner's other devices, and the other way round. */
     val shareReads: Boolean = true,
@@ -438,12 +438,18 @@ class SettingsStore(private val context: Context) {
     private val alias = "nod-settings"
     private val file: File get() = File(context.noBackupFilesDir, "secrets/settings.bin")
 
-    fun load(): AppSettings? {
+    /** Asked for many times with every check, so what was read stays in memory until the file changes. */
+    fun load(): AppSettings? = synchronized(lock) {
         val target = file
-        if (!target.isFile) return null
+        if (!target.isFile) {
+            kept = null
+            return null
+        }
+        val stamp = stampOf(target)
+        kept?.let { if (it.stamp == stamp) return it.settings }
         return try {
             val plain = SecureKeyStore.decrypt(alias, target.readBytes())
-            SettingsCodec.decode(plain.toString(Charsets.UTF_8))
+            SettingsCodec.decode(plain.toString(Charsets.UTF_8)).also { read -> kept = read?.let { Kept(stamp, it) } }
         } catch (_: Exception) {
             null
         }
@@ -452,7 +458,8 @@ class SettingsStore(private val context: Context) {
     /** When [load] gives nothing although this is true, the settings could not be read. That is no fresh install. */
     fun exists(): Boolean = file.isFile
 
-    fun save(settings: AppSettings) {
+    fun save(settings: AppSettings) = synchronized(lock) {
+        kept = null
         val dir = file.parentFile ?: return
         if (!dir.exists()) dir.mkdirs()
         val blob = SecureKeyStore.encrypt(alias, SettingsCodec.encode(settings).toByteArray(Charsets.UTF_8))
@@ -462,11 +469,24 @@ class SettingsStore(private val context: Context) {
             file.writeBytes(blob)
             temp.delete()
         }
+        kept = Kept(stampOf(file), settings)
     }
 
-    fun clear() {
+    fun clear() = synchronized(lock) {
+        kept = null
         file.delete()
         SecureKeyStore.eraseKey(alias)
+    }
+
+    private data class Stamp(val path: String, val changed: Long, val length: Long)
+
+    private class Kept(val stamp: Stamp, val settings: AppSettings)
+
+    private fun stampOf(target: File) = Stamp(target.path, target.lastModified(), target.length())
+
+    private companion object {
+        val lock = Any()
+        var kept: Kept? = null
     }
 }
 

@@ -43,7 +43,7 @@
     <string name="online_loading">Lädt…</string>
     <string name="online_list_failed">Die App konnte die Liste des Dienstes nicht lesen.</string>
     <string name="online_try">Probe hören</string>
-    <string name="online_problem_setup">Der Sprachdienst ist noch nicht eingerichtet. Das geht in den Einstellungen unter \"Vorlesen\".</string>
+    <string name="online_problem_setup">Der Sprachdienst ist noch nicht eingerichtet. Das geht in den Einstellungen unter „Vorlesen“.</string>
     <string name="online_problem_key">Der Sprachdienst hat den Schlüssel abgelehnt.</string>
     <string name="online_problem_credit">Dein Guthaben beim Sprachdienst ist aufgebraucht.</string>
     <string name="online_problem_busy">Der Sprachdienst ist überlastet oder du hast zu oft gefragt. Versuch es gleich noch einmal.</string>
@@ -78,7 +78,7 @@
     <string name="local_no_space">Auf dem Telefon ist nicht genug Platz frei.</string>
     <string name="local_load_failed">Das Laden ist abgebrochen. Beim nächsten Mal geht es dort weiter.</string>
     <string name="local_load_wrong">Was ankam, ist nicht die erwartete Stimme. Die App hat es verworfen.</string>
-    <string name="local_missing">Lade zuerst die Stimme, in den Einstellungen unter \"Vorlesen\".</string>
+    <string name="local_missing">Lade zuerst die Stimme, in den Einstellungen unter „Vorlesen“.</string>
     <string name="local_failed">Die Stimme in der App konnte das nicht vorlesen.</string>
     <string name="local_origin">Woher diese Stimme kommt</string>
     <string name="local_origin_model">Hersteller</string>
@@ -97,7 +97,8 @@
     <string name="aloud_show">Chat anzeigen</string>
     <string name="aloud_dark_section">Bei ausgeschaltetem Bildschirm</string>
     <string name="aloud_dark">Weiter vorlesen</string>
-    <string name="aloud_dark_text">Auch in anderen Apps. Auf dem Sperrbildschirm stehen dann Knöpfe für Pause und Springen, wie bei Musik. Sie gehen ohne Entsperren.</string>
+    <string name="aloud_dark_text">Auch Sprachnachrichten, und auch in anderen Apps. Auf dem Sperrbildschirm stehen dann Knöpfe für Pause und Springen, wie bei Musik. Sie gehen ohne Entsperren.</string>
+    <string name="audio_player">Aufnahme</string>
     <string name="aloud_player">Vorlesen</string>
     <string name="aloud_back">15 Sekunden zurück</string>
     <string name="aloud_ahead">15 Sekunden vor</string>

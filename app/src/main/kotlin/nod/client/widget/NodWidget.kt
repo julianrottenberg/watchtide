@@ -159,6 +159,11 @@ object NodWidget {
                 val waiting = context.resources.getQuantityString(R.plurals.widget_a11y_waiting, counts.waiting, counts.waiting)
                 val open = context.resources.getQuantityString(R.plurals.widget_a11y_open, counts.open, counts.open)
                 views.setContentDescription(R.id.widget_root, context.getString(R.string.widget_a11y, waiting, open))
+                // Each number leads to what it counts.
+                views.setContentDescription(R.id.widget_waiting_box, waiting)
+                views.setContentDescription(R.id.widget_open_box, open)
+                views.setOnClickPendingIntent(R.id.widget_waiting_box, tapPendingIntent(context, ShortcutRequest.CHATS))
+                views.setOnClickPendingIntent(R.id.widget_open_box, tapPendingIntent(context))
             }
         }
         views.setOnClickPendingIntent(R.id.widget_root, tapPendingIntent(context))
@@ -173,8 +178,8 @@ object NodWidget {
             ),
         )
 
-    internal fun tapPendingIntent(context: Context): PendingIntent {
-        val intent = Intent(context, ShortcutRouterActivity::class.java).setAction(ShortcutRequest.TASKS.action)
+    internal fun tapPendingIntent(context: Context, request: ShortcutRequest = ShortcutRequest.TASKS): PendingIntent {
+        val intent = Intent(context, ShortcutRouterActivity::class.java).setAction(request.action)
         return PendingIntent.getActivity(
             context,
             0,

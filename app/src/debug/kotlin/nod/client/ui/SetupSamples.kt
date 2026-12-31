@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import nod.client.logic.SignInStep
 import nod.client.model.AgentParser
+import nod.client.model.InsightParser
 import nod.client.model.SetupParser
 import nod.client.model.Usage
 import nod.client.ui.Samples.filled
@@ -20,10 +21,26 @@ object SetupSamples {
         setup.catalog.data = SetupParser.apps(JSONArray(CATALOG))
         setup.channels.data = SetupParser.channels(JSONObject(CHANNELS), JSONObject(LIVE_CHANNELS.filled()))
         setup.usage.data = usage(limit = 25.0, reached = false)
+        setup.insight.spending = InsightParser.spending(JSONObject(SPENDING))
+        setup.insight.vaultUses = InsightParser.vaultUses(JSONObject(VAULT_USES.filled()))
+        setup.insight.commands = mapOf("c1" to CommandLog(InsightParser.command(JSONObject(COMMAND))))
         setup.helpers.models.data = AgentParser.models(JSONObject(MODELS))
     }
 
-    fun usage(limit: Double?, reached: Boolean): Usage {
+    fun usage(limit: Double?, reached: Boolean): Usage = SetupParser.usage(usageJson(limit, reached))
+
+    /** What the made-up server answers for the pages above. */
+    fun answer(route: String): String? = when (route) {
+        "GET /api/trust" -> usageJson(limit = 25.0, reached = false).toString()
+        "GET /api/trust/entries/u2/steps" -> STEPS.filled()
+        "GET /api/trust/commands/c1" -> COMMAND
+        "GET /api/usage/work" -> SPENDING
+        "GET /api/vault" -> VAULT.filled()
+        "GET /api/vault/activity" -> VAULT_USES.filled()
+        else -> null
+    }
+
+    private fun usageJson(limit: Double?, reached: Boolean): JSONObject {
         val first = LocalDate.now().withDayOfMonth(1)
         val days = first.lengthOfMonth()
         val gone = 20
@@ -37,7 +54,7 @@ object SetupSamples {
         val json = JSONObject(USAGE.filled()).put("month", month)
             .put("preparation", JSONObject().put("monthlyUsd", 5).put("spentUsd", 1.2).put("reached", false))
         if (limit != null) json.put("limit", JSONObject().put("monthlyUsd", limit).put("reached", reached))
-        return SetupParser.usage(json)
+        return json
     }
 
     /** The log of the morning summary. */
@@ -112,6 +129,17 @@ object SetupSamples {
       {"at": "@0 07:00", "kind": "tool", "title": "Workspace command", "failed": true, "command": {"id": "c1", "command": "python3 summary.py --day today", "state": "failed", "exitCode": 1}},
       {"at": "@0 07:01", "kind": "action", "title": "Sent mail", "detail": "ada@example.org", "because": {"kind": "schedule", "text": "Every morning at 7"}},
       {"at": "@0 07:01", "kind": "reply", "title": "Replied", "detail": "Three meetings today, the first one at 9."}]}"""
+
+    private const val SPENDING = """{"lanes": {"chat": {"agentUsd": 9.4, "otherUsd": 0.6}, "schedule": {"agentUsd": 3.2, "otherUsd": 0.1}, "background": {"agentUsd": 1.1, "otherUsd": 0}},
+      "schedules": {"s1": {"agentUsd": 2.1, "otherUsd": 0.1}}, "tasks": {"t4": {"agentUsd": 1.3, "otherUsd": 0.1}, "t1": {"agentUsd": 0.6, "otherUsd": 0}}, "own": [{"kind": "schedule", "agentUsd": 0.5, "otherUsd": 0}]}"""
+
+    private const val VAULT_USES = """{"week": {"signIns": 3, "payments": 1, "held": 1}, "entries": [
+      {"id": "a1", "at": "@0 08:12", "action": "card", "origin": "https://www.trains.example.org", "itemKind": "card", "amount": {"minor": 2990, "currency": "EUR"}, "task": "Book the train on Friday", "reason": "payment", "because": {"kind": "approved"}},
+      {"id": "a2", "at": "@0 08:10", "action": "sign_in", "origin": "https://www.trains.example.org", "itemKind": "login", "task": "Book the train on Friday", "reason": "asked", "because": {"kind": "message", "whole": true, "text": ""}},
+      {"id": "a3", "at": "@1 19:30", "action": "held", "origin": "https://shop.example.org", "itemKind": "card", "task": "Compare three desk lamps", "reason": "unrequested"}],
+      "next": {"at": "@2 10:00", "id": "a4"}}"""
+
+    private const val COMMAND = """{"command": {"id": "c1", "command": "python3 summary.py --day today", "state": "failed", "exitCode": 1, "output": "Reading calendar ... ok\nReading mail ... failed\nTimeoutError: no answer after 30 s\n", "helper": false}}"""
 
     private const val USAGE = """{"week": {"things": 23, "actions": 41}, "entries": [
       {"id": "u1", "at": "@0 10:42", "title": "Which train should I take on Friday?", "source": "chat", "costUsd": 0.18, "actions": [

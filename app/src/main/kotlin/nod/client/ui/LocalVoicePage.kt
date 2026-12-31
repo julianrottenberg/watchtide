@@ -96,7 +96,7 @@ private fun Chosen(controller: NodController, settings: AppSettings, size: Strin
     }
     val german = controller.speaksGerman
     val sample = stringResource(if (german) R.string.aloud_sample_german else R.string.aloud_sample_english)
-    val hear = { controller.reader.sample(sample, if (german) SpokenLanguage.GERMAN else SpokenLanguage.ENGLISH) }
+    val hear = { controller.hearSample(sample, if (german) SpokenLanguage.GERMAN else SpokenLanguage.ENGLISH) }
     SectionLabel(stringResource(R.string.online_setup))
     Panel(padding = PaddingValues(vertical = 6.dp)) {
         SettingRow(R.drawable.ic_volume_up, stringResource(R.string.local_voice), names.getOrElse(settings.aloudLocalVoice) { names.first() }) { open = true }

@@ -3,6 +3,8 @@ package nod.client.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import nod.client.R
 import nod.client.model.NodPreferences
 import nod.client.model.PreferencesParser
@@ -19,11 +21,36 @@ class NodBehaviour internal constructor(private val nod: NodController) {
 
     /** The voices Nod can speak with. Null until they are here. */
     var speech by mutableStateOf<SpeechInfo?>(null)
-        private set
+        internal set
 
     suspend fun loadSpeech() {
         if (nod.sampleMode) return
-        nod.guarded { nod.runningApi().speech() }.onSuccess { speech = it }
+        val mine = nod.serverRound
+        nod.guarded { nod.runningApi().speech() }.onSuccess { if (mine == nod.serverRound) speech = it }
+    }
+
+    var voicesBusy by mutableStateOf(false)
+        private set
+
+    /** Asks Nod to look which voices its services have by now. */
+    fun refreshVoices() {
+        if (nod.sampleMode || voicesBusy) return
+        voicesBusy = true
+        val mine = nod.serverRound
+        nod.viewModelScope.launch {
+            val found = nod.guarded { withNewDoor(nod) { nod.runningApi().refreshVoices() } }
+            // The owner signed out meanwhile. These voices belong to the server before.
+            if (mine != nod.serverRound) return@launch
+            found.onSuccess { speech = it }.onFailure { nod.notice = nod.friendly(it) }
+            voicesBusy = false
+        }
+    }
+
+    /** The server is another one now. */
+    internal fun clear() {
+        desk.clear()
+        speech = null
+        voicesBusy = false
     }
 
     /** The last wish for a field whose earlier change is still on its way. */

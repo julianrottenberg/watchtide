@@ -2,8 +2,8 @@ package nod.client
 
 import android.Manifest
 import android.net.Uri
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
@@ -27,6 +27,11 @@ import nod.client.ui.NodController
 import nod.client.ui.ReplyTarget
 import nod.client.ui.Route
 import nod.client.ui.SettingsPage
+import nod.client.ui.answerQuestion
+import nod.client.ui.clearChat
+import nod.client.ui.replyToHelper
+import nod.client.ui.send
+import nod.client.ui.type
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

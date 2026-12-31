@@ -1,48 +1,49 @@
 package nod.client
 
-import androidx.compose.ui.test.assertIsEnabled
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
-import nod.client.model.Artifact
-import nod.client.model.SetupParser
-import nod.client.model.ModelParser
-import nod.client.logic.ActionFilter
+import android.Manifest
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
-import nod.client.ui.LocalHandovers
-import nod.client.ui.rememberHandovers
-import nod.client.ui.theme.NodTheme
-import nod.client.ui.AppSign
-import nod.client.ui.AppSignInForm
-import nod.client.ui.AppSignInScreen
-import nod.client.ui.FileScreen
-import android.Manifest
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import nod.client.data.AppSettings
+import nod.client.logic.ActionFilter
 import nod.client.logic.AppSignIn
 import nod.client.logic.SignInStep
+import nod.client.model.Artifact
 import nod.client.model.MemoryArea
+import nod.client.model.ModelParser
+import nod.client.model.SetupParser
 import nod.client.model.VaultEntry
 import nod.client.net.HttpResponse
+import nod.client.ui.AppSign
+import nod.client.ui.AppSignInForm
+import nod.client.ui.AppSignInScreen
+import nod.client.ui.FileScreen
+import nod.client.ui.LocalHandovers
 import nod.client.ui.NodController
 import nod.client.ui.NodSetup
 import nod.client.ui.Route
 import nod.client.ui.SetupPage
 import nod.client.ui.SignInOutcome
 import nod.client.ui.VaultField
+import nod.client.ui.rememberHandovers
+import nod.client.ui.searchEverywhere
+import nod.client.ui.theme.NodTheme
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -524,8 +525,12 @@ class SetupPagesTest {
         wait { setup.stepLogs["u1"]?.steps?.size == 3 }
         assertFalse(setup.stepLogs["u1"]!!.more)
         assertNull(setup.stepLogs["u1"]!!.error)
+        nod.on("GET /api/trust/commands/c1", """{"command":{"id":"c1","command":"ls","state":"finished","exitCode":0,"output":"a"}}""")
+        act { setup.insight.loadCommand("c1") }
+        wait { setup.insight.commands["c1"]?.run?.output == "a" }
         act { back() }
         assertTrue(setup.stepLogs.isEmpty())
+        assertTrue(setup.insight.commands.isEmpty())
     }
 
     @Test

@@ -25,6 +25,7 @@ import nod.client.net.PhoneKey
 import nod.client.net.TlsProxyTransport
 import nod.client.ts.TailscaleManager
 import nod.client.ts.TailscaleStart
+import nod.client.ui.clearChat
 
 /** The quick reply screen's state (ACT-6). It sends only after a tap on Send, Approve or Decline. */
 class QuickReplyModel(application: Application) : AndroidViewModel(application) {

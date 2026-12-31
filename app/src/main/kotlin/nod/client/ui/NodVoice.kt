@@ -36,7 +36,7 @@ class NodVoice internal constructor(private val nod: NodController, private val 
         // Asked before the first word, not after the last.
         if (nod.refusedFullOutbox()) return
         nod.stopReading()
-        nod.sounding = null
+        nod.sounds.pause()
         val next = VoiceRecorder(VoiceFile(File(VoiceFile.recordings(context), UUID.randomUUID().toString())))
         if (next.start()) {
             recorder = next
@@ -60,7 +60,7 @@ class NodVoice internal constructor(private val nod: NodController, private val 
     fun resumeRecording() {
         val current = recorder ?: return
         nod.stopReading()
-        nod.sounding = null
+        nod.sounds.pause()
         nod.viewModelScope.launch {
             val going = withContext(Dispatchers.IO) { runCatching { current.start() }.getOrDefault(false) }
             if (!going) nod.notice = nod.text(R.string.voice_unavailable)

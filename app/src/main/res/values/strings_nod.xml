@@ -4,7 +4,7 @@
     <string name="app_version_available">Version %1$s is available.</string>
     <string name="app_version_get">Get it</string>
     <string name="whats_new">New in this version</string>
-    <string name="whats_new_text">0.25.0\n\nReading aloud goes on when the screen is off, with buttons on the lock screen like for music. You can pause it, and the app remembers where you were in an answer.</string>
+    <string name="whats_new_text">0.26.0\n\nVoice messages go on when the screen is off, like reading aloud. PDFs open right in the app, page by page. New: what each task cost, where Nod used your vault, and what a command printed.</string>
     <string name="about_app">About the app</string>
     <string name="source_code">Source code on GitHub</string>
 
@@ -53,6 +53,49 @@
     <string name="zone_pick">Time zone</string>
     <string name="zone_search">Search</string>
 
+    <string name="pdf_page">Page %1$d of %2$d</string>
+    <string name="pdf_back">Previous page</string>
+    <string name="pdf_next">Next page</string>
+    <string name="spending_title">Last 30 days</string>
+    <string name="spending_chat">Chats</string>
+    <string name="spending_schedules">Schedules</string>
+    <string name="spending_background">Work in the background</string>
+    <string name="spending_dearest">Most expensive schedules</string>
+    <string name="vault_uses">Where Nod used them</string>
+    <string name="vault_week">This week: %1$s</string>
+    <plurals name="vault_week_logins">
+        <item quantity="one">%d sign-in</item>
+        <item quantity="other">%d sign-ins</item>
+    </plurals>
+    <plurals name="vault_week_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="vault_week_held">
+        <item quantity="one">stopped %d time</item>
+        <item quantity="other">stopped %d times</item>
+    </plurals>
+    <string name="vault_some_site">a website</string>
+    <string name="vault_use_login">Signed in to %1$s</string>
+    <string name="vault_use_session">Opened a saved session on %1$s</string>
+    <string name="vault_use_code">Entered a code on %1$s</string>
+    <string name="vault_use_card">Used a card at %1$s</string>
+    <string name="vault_use_card_amount">Used a card for %1$s at %2$s</string>
+    <string name="vault_use_uncertain">Unclear how it went at %1$s</string>
+    <string name="vault_use_rule">Access to %1$s was changed</string>
+    <string name="vault_use_card_rule">Permission to pay was changed</string>
+    <string name="vault_use_seen">The login for %1$s was looked at</string>
+    <string name="vault_use_card_seen">A saved card was looked at</string>
+    <string name="vault_use_not_signed_in">Did not sign in to %1$s</string>
+    <string name="vault_use_not_paid">Did not pay at %1$s</string>
+    <string name="vault_use_asked_login">Asked to sign in to %1$s</string>
+    <string name="vault_use_asked_pay">Asked to pay at %1$s</string>
+    <string name="command_show">Show output</string>
+    <string name="command_hide">Hide output</string>
+    <string name="command_again">Read again</string>
+    <string name="command_running">Still running</string>
+    <string name="command_exit">Ended with error code %1$d</string>
+    <string name="command_silent">The command printed nothing.</string>
     <string name="files_no_preview">This file can\'t be shown here. Download it to open it.</string>
     <string name="third_party_notices_title">Libraries and their licences</string>
 
@@ -100,4 +143,11 @@
     <string name="task_stopped_cleared">The chat was cleared.</string>
     <string name="task_stopped_helper_gone">Its helper was removed.</string>
     <string name="task_stopped_schedule">Its schedule was changed, paused or deleted, or a new run began.</string>
+    <string name="audio_show">Go to the recording</string>
+    <string name="audio_stop">Stop</string>
+    <string name="spending_tasks">Most expensive tasks</string>
+    <string name="nod_voice_try">Listen</string>
+    <string name="nod_voice_stop">Stop</string>
+    <string name="nod_voice_loading">Loading, tap to cancel</string>
+    <string name="nod_voice_refresh">Reload voices</string>
 </resources>

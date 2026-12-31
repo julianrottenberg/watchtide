@@ -42,7 +42,7 @@ object SnoozeLogic {
         }
     }
 
-    /** The time the clock on a notification stands for. "This evening" is tomorrow's once today's is less than an hour away. */
+    /** The time "Later" on a notification stands for. "This evening" is tomorrow's once today's is less than an hour away. */
     fun at(time: SnoozeTime, now: Instant, zone: ZoneId): Instant {
         val offered = choices(now, zone).toMap()
         return when (time) {

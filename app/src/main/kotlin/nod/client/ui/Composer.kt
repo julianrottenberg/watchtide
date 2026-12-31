@@ -98,7 +98,7 @@ internal fun Composer(controller: NodController, botId: String?, bot: Bot?, focu
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(Modifier.fillMaxWidth()) {
-                controller.reading?.let { ReadingBar(controller, it) }
+                HeardBar(controller, controller.route)
                 controller.replies[key]?.let { ReplyStrip(it) { controller.reply(botId, null) } }
                 val uploads = controller.uploads.filter { it.chatKey == key }
                 if (uploads.isNotEmpty()) {

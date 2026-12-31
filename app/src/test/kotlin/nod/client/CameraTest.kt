@@ -23,6 +23,9 @@ import nod.client.ui.CameraApp
 import nod.client.ui.NodCamera
 import nod.client.ui.NodController
 import nod.client.ui.UploadState
+import nod.client.ui.removeUpload
+import nod.client.ui.retryUpload
+import nod.client.ui.setCameraApp
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

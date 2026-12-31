@@ -95,7 +95,10 @@ internal fun VaultScreen(controller: NodController) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             VaultDoor(controller) {
-                LaunchedEffect(Unit) { setup.vault.load() }
+                LaunchedEffect(Unit) {
+                    setup.insight.loadVaultUses()
+                    setup.vault.load()
+                }
                 DeskBody(setup.vault) { entries -> Entries(setup, entries) { opened = it } }
                 opened?.let { entry -> VaultSheet(setup, entry) { opened = null } }
             }
@@ -123,7 +126,8 @@ private fun AddEntryMenu(setup: NodSetup) {
 
 @Composable
 private fun Entries(setup: NodSetup, entries: List<VaultEntry>, onOpen: (VaultEntry) -> Unit) {
-    if (entries.isEmpty()) {
+    val uses = setup.insight.vaultUses?.takeIf { it.entries.isNotEmpty() }
+    if (entries.isEmpty() && uses == null) {
         EmptyPage(FaceMood.IDLE, stringResource(R.string.vault_empty_title), stringResource(R.string.vault_empty_text)) {
             MainButton(stringResource(R.string.vault_add_login), onClick = { setup.openVaultEntry(null, card = false) })
             QuietButton(stringResource(R.string.vault_add_card), onClick = { setup.openVaultEntry(null, card = true) })
@@ -133,7 +137,7 @@ private fun Entries(setup: NodSetup, entries: List<VaultEntry>, onOpen: (VaultEn
     val logins = entries.filterIsInstance<VaultEntry.Login>()
     val cards = entries.filterIsInstance<VaultEntry.Card>()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listSpace(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item(key = "note") { NotePanel(stringResource(R.string.vault_note)) }
+        item(key = "note") { NotePanel(stringResource(if (entries.isEmpty()) R.string.vault_empty_text else R.string.vault_note)) }
         if (logins.isNotEmpty()) item(key = "logins") { SectionLabel(stringResource(R.string.vault_logins)) }
         items(logins, key = { it.id }) { login ->
             VaultRow(R.drawable.ic_key, login.label, loginLine(login), busy = login.id in setup.vault.busy) { onOpen(login) }
@@ -141,6 +145,10 @@ private fun Entries(setup: NodSetup, entries: List<VaultEntry>, onOpen: (VaultEn
         if (cards.isNotEmpty()) item(key = "cards") { SectionLabel(stringResource(R.string.vault_cards)) }
         items(cards, key = { it.id }) { card ->
             VaultRow(R.drawable.ic_card, card.label, cardLine(card), busy = card.id in setup.vault.busy) { onOpen(card) }
+        }
+        if (uses != null) {
+            item(key = "uses-title") { SectionLabel(stringResource(R.string.vault_uses)) }
+            item(key = "uses") { VaultUsesPanel(setup, uses) }
         }
     }
 }

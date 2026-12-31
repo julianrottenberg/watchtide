@@ -97,7 +97,8 @@
     <string name="aloud_show">Show the chat</string>
     <string name="aloud_dark_section">When the screen is off</string>
     <string name="aloud_dark">Keep reading</string>
-    <string name="aloud_dark_text">Also in other apps. The lock screen then has buttons to pause and jump, like for music. They work without unlocking.</string>
+    <string name="aloud_dark_text">Also voice messages, and also in other apps. The lock screen then has buttons to pause and jump, like for music. They work without unlocking.</string>
+    <string name="audio_player">Recording</string>
     <string name="aloud_player">Reading aloud</string>
     <string name="aloud_back">15 seconds back</string>
     <string name="aloud_ahead">15 seconds ahead</string>

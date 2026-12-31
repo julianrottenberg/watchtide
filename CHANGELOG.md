@@ -2,6 +2,32 @@
 
 What each release of the app brings for the person who uses it. The door is named where it changed.
 
+## 0.26.0 (code 27)
+
+New
+- Voice messages play on when the screen turns dark or the app locks, with the same buttons on the lock screen as reading aloud.
+- PDFs show in the app, page by page, up to 20 MB. A separate process without any rights draws them, so a harmful file cannot reach the app's data.
+- A voice message goes on while you look at other pages of the app. A bar with its timeline and speed stands there; a tap leads back.
+- "Nod's behaviour" plays an example of the chosen voice and reloads the list of voices. This needs the new door. The voice's service may charge a little for an example.
+- The usage page shows what schedules and tasks cost, the vault where Nod used its entries, and "Recent actions" what a command printed. These need the new door.
+- The bar for reading aloud stands on every page, not only above the tabs.
+- The widget's two numbers lead to what they count: the chats that wait, or the open tasks.
+
+Better
+- While the app is open, it and its notifications share one connection to the server instead of keeping two.
+- Hidden characters in code blocks and in "Recent actions" are marked, as they already were in text.
+- The clock on notifications reads "Later".
+
+Fixed
+- The place where an answer was left could get lost when two answers were changed at the same moment, and all of them when reading aloud ended right after the start of the app.
+- "Reload voices" says why when a voice service on the server did not answer.
+- An answer opened from the search had the bar for reading aloud twice.
+- After a change of speed, the lock screen showed the wrong place in a voice message.
+- The vault shows where Nod used entries even when none is left.
+- Quotation marks in the German texts, and the widget still had the sign of an earlier name.
+
+Door: three more routes that only read, `GET /api/vault/activity`, `GET /api/trust/commands/:id` and `GET /api/usage/work`, and two for Nod's voices, `POST /api/speech/preview` and `POST /api/speech/voices/refresh`.
+
 ## 0.25.0 (code 26)
 
 - Reading aloud goes on when the screen turns dark, the app locks or another app comes to the front, like music. The lock screen and the notifications have buttons to pause, to jump 15 seconds and to stop; headphones work too. A pause of ten minutes ends it.

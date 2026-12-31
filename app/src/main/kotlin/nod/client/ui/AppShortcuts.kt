@@ -33,11 +33,13 @@ object AppShortcuts {
         ShortcutRequest.NEW_MESSAGE -> R.string.shortcut_new_message
         ShortcutRequest.VOICE_MESSAGE -> R.string.shortcut_voice_message
         ShortcutRequest.TASKS -> R.string.tab_tasks
+        ShortcutRequest.CHATS -> R.string.tab_chats
     }
 
     private fun icon(request: ShortcutRequest): Int = when (request) {
         ShortcutRequest.NEW_MESSAGE -> R.drawable.shortcut_edit
         ShortcutRequest.VOICE_MESSAGE -> R.drawable.shortcut_mic
         ShortcutRequest.TASKS -> R.drawable.shortcut_tasks
+        ShortcutRequest.CHATS -> R.drawable.ic_chats
     }
 }

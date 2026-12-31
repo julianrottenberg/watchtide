@@ -1,12 +1,7 @@
 package nod.client.ui
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -51,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import nod.client.R
@@ -252,6 +246,7 @@ internal class ReadAloud(
     private var interruptedAt = 0L
 
     override val going: Boolean get() = reading != null
+    override val name: Int get() = R.string.aloud_player
     override val length: Int get() = spoken.length
     override val rate: Float get() = choice().rate
 
@@ -260,7 +255,6 @@ internal class ReadAloud(
     private data class Request(val text: String, val language: SpokenLanguage, val from: Int = 0)
 
     private val main = Handler(Looper.getMainLooper())
-    private val audioManager: AudioManager? = context.getSystemService(AudioManager::class.java)
     private var engine: SpeechEngine? = null
     private var ready = false
     private var generation = 0
@@ -289,26 +283,11 @@ internal class ReadAloud(
 
     /** Where the owner's finger is on the timeline. */
     var aim by mutableStateOf<Int?>(null)
-    private var focusRequest: AudioFocusRequest? = null
-    private var noisyRegistered = false
     private var idleAt = 0L
 
     private val idleRunnable = Runnable { releaseIfIdle() }
 
-    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        // The short sound of a notification does not end the reading.
-        when (change) {
-            AudioManager.AUDIOFOCUS_LOSS -> onMain { pause() }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> onMain { pause(forAMoment = true) }
-            AudioManager.AUDIOFOCUS_GAIN -> onMain { afterInterruption() }
-        }
-    }
-
-    private val noisyReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) onMain { pause() }
-        }
-    }
+    private val focus = SoundFocus(context, onSilence = { pause(forAMoment = it) }, onAgain = ::afterInterruption)
 
     /** [from] is the character of [text] that is heard first. */
     fun start(messageId: String, chatKey: String, speaker: String, text: String, from: Int = 0) {
@@ -336,7 +315,7 @@ internal class ReadAloud(
             // The interruption stays for good, or the owner wants silence after it, too.
             if (!forAMoment) {
                 interrupted = false
-                releaseFocus()
+                focus.giveBack()
             }
             return
         }
@@ -347,8 +326,8 @@ internal class ReadAloud(
         waiting = false
         session++
         if (ready) runCatching { engine?.hold() }
-        if (!forAMoment) releaseFocus()
-        unregisterNoisy()
+        if (!forAMoment) focus.giveBack()
+        focus.forgetHeadphones()
         tick()
         keepPlace()
         changed()
@@ -375,10 +354,10 @@ internal class ReadAloud(
             return changed()
         }
         val current = engine ?: return stop()
-        releaseFocus()
-        if (!requestFocus()) return onNotice(R.string.aloud_failed)
+        focus.giveBack()
+        if (!focus.take()) return onNotice(R.string.aloud_failed)
         paused = false
-        registerNoisy()
+        focus.watchHeadphones()
         current.setRate(choice().rate)
         goTo(current, SpokenText.sentenceStart(spoken, place()))
         tick()
@@ -510,8 +489,8 @@ internal class ReadAloud(
         reading = null
         forgetPlace()
         waiting = false
-        releaseFocus()
-        unregisterNoisy()
+        focus.giveBack()
+        focus.forgetHeadphones()
         scheduleIdle()
         changed()
     }
@@ -530,6 +509,8 @@ internal class ReadAloud(
         // A sound can begin in the middle of its part.
         handlePlace(gen, utteranceId, if (index == at && engine?.ownSound == true) letter else 0)
         keepPlace()
+        // With a dark screen nothing else asks where the reading is, and the lock screen shows this place.
+        tick()
         changed()
     }
 
@@ -640,6 +621,7 @@ internal class ReadAloud(
         if (!ready) return
         current.setRate(choice().rate)
         if (reading != null && !paused && !current.ownSound && parts.isNotEmpty()) goTo(current, parts[at].start + letter)
+        tick()
         changed()
     }
 
@@ -654,8 +636,8 @@ internal class ReadAloud(
             SpokenText.parts(request.text, minOf(current.maxText, LONGEST_LOCAL))
         }
         // Something that must not be talked over, such as a call.
-        if (pieces.isEmpty() || !requestFocus()) return abort(R.string.aloud_failed)
-        registerNoisy()
+        if (pieces.isEmpty() || !focus.take()) return abort(R.string.aloud_failed)
+        focus.watchHeadphones()
         waiting = current.ownSound
         spoken = request.text
         parts = SpokenText.placed(request.text, pieces)
@@ -725,8 +707,8 @@ internal class ReadAloud(
         waiting = false
         if (ready) runCatching { engine?.stop() }
         reading = null
-        releaseFocus()
-        unregisterNoisy()
+        focus.giveBack()
+        focus.forgetHeadphones()
         changed()
     }
 
@@ -751,8 +733,8 @@ internal class ReadAloud(
         forgetPlace()
         waiting = false
         reading = null
-        releaseFocus()
-        unregisterNoisy()
+        focus.giveBack()
+        focus.forgetHeadphones()
         val old = engine
         engine = null
         if (old != null) {
@@ -771,39 +753,6 @@ internal class ReadAloud(
 
     private fun cancelIdle() {
         main.removeCallbacks(idleRunnable)
-    }
-
-    private fun requestFocus(): Boolean {
-        val manager = audioManager ?: return true
-        if (focusRequest != null) return true
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(speechAttributes())
-            .setOnAudioFocusChangeListener(focusListener, main)
-            .build()
-        val outcome = runCatching { manager.requestAudioFocus(request) }
-            .getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
-        if (outcome != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
-        focusRequest = request
-        return true
-    }
-
-    private fun releaseFocus() {
-        val request = focusRequest ?: return
-        focusRequest = null
-        runCatching { audioManager?.abandonAudioFocusRequest(request) }
-    }
-
-    private fun registerNoisy() {
-        if (noisyRegistered) return
-        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-        ContextCompat.registerReceiver(context, noisyReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        noisyRegistered = true
-    }
-
-    private fun unregisterNoisy() {
-        if (!noisyRegistered) return
-        noisyRegistered = false
-        runCatching { context.unregisterReceiver(noisyReceiver) }
     }
 
     private fun onMain(block: () -> Unit) {
@@ -827,6 +776,26 @@ internal class ReadAloud(
             val code = context.resources.configuration.locales[0].language
             return if (code.equals("de", ignoreCase = true)) SpokenLanguage.GERMAN else SpokenLanguage.ENGLISH
         }
+    }
+}
+
+/** One sentence in the voice that was chosen. A recording waits, or both would be heard at once. */
+internal fun NodController.hearSample(text: String, language: SpokenLanguage) {
+    sounds.pause()
+    reader.sample(text, language)
+}
+
+/** Whether something is heard that [route] does not show itself. A sample belongs to its page. */
+internal fun heardOn(controller: NodController, route: Route): Boolean =
+    controller.reading?.chatKey.let { it != null && it != ReadAloud.SAMPLE } || controller.sounds.needsBarOn(route)
+
+/** The bar for what is heard: an answer that is read aloud, or a recording from another page. */
+@Composable
+internal fun HeardBar(controller: NodController, route: Route, modifier: Modifier = Modifier) {
+    val reading = controller.reading
+    when {
+        reading != null && reading.chatKey != ReadAloud.SAMPLE -> ReadingBar(controller, reading, modifier)
+        controller.sounds.needsBarOn(route) -> SoundBar(controller, modifier)
     }
 }
 

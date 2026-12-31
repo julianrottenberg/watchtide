@@ -15,6 +15,8 @@ GET /api/events
 GET /api/configuration
 GET /api/desktop/status
 GET /api/speech
+POST /api/speech/preview
+POST /api/speech/voices/refresh
 GET /api/preferences
 GET /api/prepared/:id
 PATCH /api/preferences
@@ -91,6 +93,7 @@ POST /api/memory/skill-archive/restore
 POST /api/memory/skill-archive/forget
 
 GET /api/vault
+GET /api/vault/activity
 GET /api/vault/:id/icon
 POST /api/vault
 POST /api/vault/:id/details
@@ -121,7 +124,9 @@ DELETE /api/channel-settings/:provider
 GET /api/trust
 GET /api/trust/entries
 GET /api/trust/entries/:id/steps
+GET /api/trust/commands/:id
 PUT /api/trust/limit
+GET /api/usage/work
 
 GET /api/models
 PUT /api/models/selection

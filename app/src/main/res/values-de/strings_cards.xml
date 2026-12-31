@@ -33,7 +33,7 @@
 
     <string name="apps_connect_hint">Nod kann diese Apps verbinden:</string>
     <string name="apps_open">Apps öffnen</string>
-    <string name="bug_report_hint">Antworte mit \"send\", um diese Zusammenfassung mit dem Nod-Team zu teilen, oder ignoriere sie. Einen Diagnosebericht kannst du nur in Nod auf deinem Computer senden.</string>
+    <string name="bug_report_hint">Antworte mit „send“, um diese Zusammenfassung mit dem Nod-Team zu teilen, oder ignoriere sie. Einen Diagnosebericht kannst du nur in Nod auf deinem Computer senden.</string>
 
     <string name="flight_booked">Gebucht</string>
     <string name="flight_booking_unknown">Unklar, ob gebucht</string>

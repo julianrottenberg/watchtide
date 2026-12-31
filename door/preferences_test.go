@@ -129,7 +129,7 @@ func TestATasksStoryMayBeRead(t *testing.T) {
 		t.Errorf("%d", res.StatusCode)
 	}
 	for _, line := range []string{
-		"DELETE /api/tasks/x", "PUT /api/tasks/x", "PATCH /api/tasks", "POST /api/speech/voices/refresh",
+		"DELETE /api/tasks/x", "PUT /api/tasks/x", "PATCH /api/tasks", "POST /api/speech/voices", "PUT /api/speech/preview",
 		"PUT /api/preferences", "DELETE /api/preferences",
 	} {
 		method, path, _ := strings.Cut(line, " ")

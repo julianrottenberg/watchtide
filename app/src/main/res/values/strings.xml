@@ -222,7 +222,7 @@
     <string name="browser_row_text">Watch it or finish a login</string>
     <string name="server_row_text">Model, apps and channels</string>
     <string name="server_info_none">None</string>
-    <string name="about_text">Watchtide is an unofficial app for Nod. It talks to your own Nod server, through your tailnet, and to a speech service on the internet only if you set one up. It isn\'t made or supported by n8n, the company behind Nod. A watch is the part of a crew that stays awake while the others sleep.</string>
+    <string name="about_text">Watchtide is an unofficial app for Nod. It talks to your own Nod server, through your tailnet, and to a speech service on the internet only if you set one up. If you choose the voice that runs on the phone, the app loads it once from Hugging Face. It isn\'t made or supported by n8n, the company behind Nod. A watch is the part of a crew that stays awake while the others sleep.</string>
     <string name="licences">Licences</string>
     <string name="notify_when">When</string>
     <string name="notify_instant_desc">Stays connected in the background.</string>
@@ -776,7 +776,7 @@
     <string name="quick_helper">Helper</string>
     <string name="notify_actions_label">Buttons on notifications</string>
     <string name="notify_actions_title">Show buttons</string>
-    <string name="notify_actions_desc">Reply, Approve and Decline open a small window that asks again. Read and the clock act at once. All of them need an unlocked phone.</string>
+    <string name="notify_actions_desc">Reply, Approve and Decline open a small window that asks again. Read and Later act at once. All of them need an unlocked phone.</string>
 
     <!-- Share to Nod (APP-3) -->
     <string name="share_title">Share to Nod</string>

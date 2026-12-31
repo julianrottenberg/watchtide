@@ -6,6 +6,7 @@
     <color name="widget_old">#84948B</color>
     <color name="widget_waiting">#FFCB52</color>
     <color name="widget_badge">#205848</color>
+    <color name="widget_mark_line">#FFFFFF</color>
     <color name="widget_mark_background">#205848</color>
     <color name="widget_cell">#1C2822</color>
     <color name="widget_on_badge">#D3E7DC</color>

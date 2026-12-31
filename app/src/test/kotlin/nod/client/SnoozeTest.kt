@@ -39,6 +39,14 @@ import nod.client.ui.NodController
 import nod.client.ui.Route
 import nod.client.ui.Samples
 import nod.client.ui.SetupPage
+import nod.client.ui.hasNews
+import nod.client.ui.markRead
+import nod.client.ui.markUnread
+import nod.client.ui.openProfile
+import nod.client.ui.saveNotificationPreferences
+import nod.client.ui.setHome
+import nod.client.ui.snooze
+import nod.client.ui.snoozed
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -151,7 +159,7 @@ class SnoozeTest {
         Snoozes.ring(context, now = 1_000L)
         val shown = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
         assertEquals(1, shown.size)
-        assertEquals("nothing to answer from here", listOf("Read", "⏰"), shown.single().notification.actions.map { it.title.toString() })
+        assertEquals("nothing to answer from here", listOf("Read", "Later"), shown.single().notification.actions.map { it.title.toString() })
         assertEquals(Snooze(1_000L, due = true), Snoozes.marks["bot-ada"])
         assertNull("nothing left to wake for", nextAlarm)
         manager.cancelAll()

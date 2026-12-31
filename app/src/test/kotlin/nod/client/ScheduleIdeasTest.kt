@@ -13,6 +13,11 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.launch
 import nod.client.data.AppSettings
 import nod.client.data.DraftStore
@@ -24,6 +29,7 @@ import nod.client.model.WorkParser
 import nod.client.net.HttpResponse
 import nod.client.ui.NodController
 import nod.client.ui.Route
+import nod.client.ui.forgetServer
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,11 +43,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.LocalDate
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 
 /** Nod's ideas for schedules: when they load, what they show, and what a tap puts into the chat. */
 @RunWith(RobolectricTestRunner::class)

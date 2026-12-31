@@ -170,7 +170,7 @@ object Reads {
 }
 
 /**
- * "Read" and the clock on a notification. Only the app's own PendingIntents reach it (APP-1). It works on
+ * "Read" and "Later" on a notification. Only the app's own PendingIntents reach it (APP-1). It works on
  * the phone alone and leaves the network to [ReadsJob].
  */
 class ShadeReceiver : BroadcastReceiver() {

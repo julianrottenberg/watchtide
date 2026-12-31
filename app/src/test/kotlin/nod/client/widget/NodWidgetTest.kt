@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import nod.client.ui.SettingsPage
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import java.io.File
@@ -34,17 +33,19 @@ import nod.client.logic.PendingShortcut
 import nod.client.logic.ShortcutRequest
 import nod.client.model.AppState
 import nod.client.model.ModelParser
+import nod.client.net.HttpResponse
 import nod.client.notify.NodPoller
 import nod.client.ui.NodController
 import nod.client.ui.Route
-import nod.client.net.HttpResponse
+import nod.client.ui.SettingsPage
+import nod.client.ui.show
 import nod.client.waitForSettings
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -410,6 +411,23 @@ class NodWidgetTest {
         assertEquals(Intent.ACTION_MAIN, started.action)
         assertTrue(router.isFinishing)
         assertEquals(ShortcutRequest.TASKS, PendingShortcut.take())
+    }
+
+    @Test
+    fun eachNumberLeadsToWhatItCounts() {
+        start()
+        val views = NodWidget.bind(context, R.layout.widget_wide, WidgetSnapshot(2, 5, 1_000L), WidgetState.NUMBERS, 1_000L)
+        val shown = views.apply(context, android.widget.FrameLayout(context))
+        for ((box, request, words) in listOf(
+            Triple(R.id.widget_waiting_box, ShortcutRequest.CHATS, "2 are waiting for you"),
+            Triple(R.id.widget_open_box, ShortcutRequest.TASKS, "5 open tasks"),
+        )) {
+            val view = shown.findViewById<android.view.View>(box)
+            assertEquals(words, view.contentDescription)
+            view.performClick()
+            assertEquals(request.action, shadowOf(context as android.app.Application).nextStartedActivity.action)
+        }
+        assertFalse(ShortcutRequest.CHATS in ShortcutRequest.offered(tasksTab = true))
     }
 
     @Test

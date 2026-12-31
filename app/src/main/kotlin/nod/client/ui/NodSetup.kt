@@ -182,6 +182,7 @@ class NodSetup internal constructor(private val nod: NodController) {
     val catalog = Desk(nod) { it.appCatalog() }
     val channels = Desk(nod) { it.channels() }
     val usage = Desk(nod) { it.usage() }
+    val insight = SetupInsight(nod)
     val helpers = HelperSetup(nod)
     val behaviour = NodBehaviour(nod)
     val tasks = TaskPage(nod)
@@ -191,10 +192,11 @@ class NodSetup internal constructor(private val nod: NodController) {
     /** The server is another one now. */
     internal fun clear() {
         helpers.clear()
-        behaviour.desk.clear()
+        behaviour.clear()
         tasks.clear()
         prepared.clear()
         update.clear()
+        insight.clear()
         for (desk in listOf(memory, vault, apps, catalog, channels, usage)) desk.clear()
         noteForm = null
         skillForm = null
@@ -218,7 +220,10 @@ class NodSetup internal constructor(private val nod: NodController) {
         fun gone(page: SetupPage) = Route.Setup(page) !in stack
         if (gone(SetupPage.MEMORY)) memoryQuery = ""
         if (gone(SetupPage.APPS)) appQuery = ""
-        if (gone(SetupPage.ACTIONS) && stack.none { it is Route.Steps }) stepLogs = emptyMap()
+        if (gone(SetupPage.ACTIONS) && stack.none { it is Route.Steps }) {
+            stepLogs = emptyMap()
+            insight.forgetCommands()
+        }
         if (gone(SetupPage.NOTE)) noteForm = null
         if (gone(SetupPage.SKILL)) skillForm = null
         if (gone(SetupPage.VAULT)) lockVault()
@@ -345,6 +350,7 @@ class NodSetup internal constructor(private val nod: NodController) {
         if (nod.sampleMode) return
         vaultDetails = emptyMap()
         vault.clear()
+        insight.lockVault()
     }
 
     suspend fun readDetails(entry: VaultEntry) {
@@ -687,6 +693,7 @@ class NodSetup internal constructor(private val nod: NodController) {
     suspend fun loadUsage() {
         older = emptyList()
         olderNext = null
+        insight.loadSpending()
         usage.load()
     }
 

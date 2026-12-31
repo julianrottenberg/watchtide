@@ -148,7 +148,7 @@
     <string name="files_saved">Auf dem Telefon gespeichert.</string>
     <string name="files_delete">Löschen</string>
     <string name="files_delete_title">Datei löschen?</string>
-    <string name="files_delete_message">Dadurch werden \"%1$s\" und alle Versionen gelöscht. Links darauf in Nachrichten funktionieren nicht mehr. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="files_delete_message">Dadurch werden „%1$s“ und alle Versionen gelöscht. Links darauf in Nachrichten funktionieren nicht mehr. Das kann nicht rückgängig gemacht werden.</string>
 
     <string name="browser_title">Nods Browser</string>
     <string name="browser_site_unknown">Adresse unbekannt</string>
@@ -218,7 +218,7 @@
     <string name="browser_row_text">Zusehen oder eine Anmeldung abschließen</string>
     <string name="server_row_text">Modell, Apps und Kanäle</string>
     <string name="server_info_none">Keine</string>
-    <string name="about_text">Watchtide ist eine inoffizielle App für Nod. Sie spricht über dein Tailnet mit deinem eigenen Nod-Server und nur dann mit einem Sprachdienst im Internet, wenn du einen einrichtest. Sie stammt nicht von n8n, der Firma hinter Nod, und wird von n8n nicht unterstützt. Watch ist die Wache an Bord, die wach bleibt, während die anderen schlafen.</string>
+    <string name="about_text">Watchtide ist eine inoffizielle App für Nod. Sie spricht über dein Tailnet mit deinem eigenen Nod-Server und nur dann mit einem Sprachdienst im Internet, wenn du einen einrichtest. Wählst du die Stimme, die auf dem Telefon läuft, lädt die App sie einmal von Hugging Face. Sie stammt nicht von n8n, der Firma hinter Nod, und wird von n8n nicht unterstützt. Watch ist die Wache an Bord, die wach bleibt, während die anderen schlafen.</string>
     <string name="licences">Lizenzen</string>
     <string name="notify_when">Wann</string>
     <string name="notify_instant_desc">Bleibt im Hintergrund verbunden.</string>
@@ -316,7 +316,7 @@
     <string name="schedule_last_failed">Die letzte Ausführung ist fehlgeschlagen.</string>
     <string name="schedule_answer">Im Chat antworten</string>
     <string name="schedule_delete_title">Diesen Zeitplan löschen?</string>
-    <string name="schedule_delete_text">Nod erledigt \"%1$s\" dann nicht mehr. Das lässt sich nicht rückgängig machen.</string>
+    <string name="schedule_delete_text">Nod erledigt „%1$s“ dann nicht mehr. Das lässt sich nicht rückgängig machen.</string>
     <string name="rhythm_once">Einmal, %1$s</string>
     <string name="rhythm_daily">Jeden Tag um %1$s</string>
     <string name="rhythm_weekdays">Werktags um %1$s</string>
@@ -772,7 +772,7 @@
     <string name="quick_helper">Helfer</string>
     <string name="notify_actions_label">Knöpfe in Benachrichtigungen</string>
     <string name="notify_actions_title">Knöpfe zeigen</string>
-    <string name="notify_actions_desc">Antworten, Freigeben und Ablehnen öffnen ein kleines Fenster, das noch einmal fragt. Gelesen und die Uhr wirken sofort. Alle gehen nur bei entsperrtem Telefon.</string>
+    <string name="notify_actions_desc">Antworten, Freigeben und Ablehnen öffnen ein kleines Fenster, das noch einmal fragt. Gelesen und Später wirken sofort. Alle gehen nur bei entsperrtem Telefon.</string>
 
     <!-- Share to Nod (APP-3) -->
     <string name="share_title">An Nod teilen</string>
@@ -874,7 +874,7 @@
     <string name="quick_chat_cleared">Der Chat wurde inzwischen geleert. Wenn deine Worte noch passen, versuch es noch einmal.</string>
     <string name="quick_new_chat">Nod hat inzwischen eine neue Unterhaltung begonnen. Wenn deine Worte noch passen, versuch es noch einmal.</string>
     <string name="aloud_row">Sprachdienst, Stimme und Tempo</string>
-    <string name="aloud_page_text">Tippe auf den Lautsprecher unter Nods neuester Antwort. Oder halte eine Antwort gedrückt und wähle \"Vorlesen\". Beim Vorlesen geht es nach einem Tippen auf einen Satz von dort weiter.</string>
+    <string name="aloud_page_text">Tippe auf den Lautsprecher unter Nods neuester Antwort. Oder halte eine Antwort gedrückt und wähle „Vorlesen“. Beim Vorlesen geht es nach einem Tippen auf einen Satz von dort weiter.</string>
     <string name="aloud_looking">Suche Stimmen…</string>
     <string name="aloud_none">Dieses Telefon hat keinen Sprachdienst. Installiere einen, zum Beispiel SherpaTTS oder eSpeak NG, und komm dann zurück.</string>
     <string name="aloud_phone_settings">Sprachausgabe in den Telefoneinstellungen</string>

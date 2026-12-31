@@ -3,8 +3,11 @@
 
 package nod.client.ui
 
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.media.ExifInterface
 import androidx.core.net.toUri
+import java.io.ByteArrayOutputStream
 import java.util.UUID
 import nod.client.logic.AttachmentLogic
 import nod.client.net.DownloadResult
@@ -40,16 +43,16 @@ internal class SampleServer(
             "GET /api/messages/search" -> search(request.path)
             "GET /api/schedules" -> synchronized(sent) { schedules.toString() }
             "GET /api/models" -> MODELS
-            "GET /api/speech" -> """{"transcription":true}"""
+            "GET /api/speech", "POST /api/speech/voices/refresh" -> SPEECH
             "GET /api/schedules/ideas" -> ideas.filled()
             "GET /api/messages/around/h3" -> JSONArray().put(JSONObject(HELPER_QUESTION.filled())).toString()
             "GET /api/trust/entries/turn-m7/steps" -> STEPS.filled()
             "GET /api/tasks/t4/schedule-draft" -> DRAFT
             "POST /api/uploads" -> upload(request)
-            "GET /api/artifacts" -> """{"artifacts":[$PLAN]}"""
+            "GET /api/artifacts" -> """{"artifacts":[$PLAN,$TIMETABLE,$BROKEN]}"""
             "POST /api/messages/audio" -> spoken(request)
             "POST /api/messages" -> message(JSONObject(request.body?.toString(Charsets.UTF_8) ?: "{}"))
-            else -> scheduleModel(request, path) ?: taskPage(request, path) ?: return HttpResponse(404, emptyMap(), """{"error":"Not in the made-up server"}""")
+            else -> scheduleModel(request, path) ?: taskPage(request, path) ?: SetupSamples.answer(request.method + " " + path) ?: return HttpResponse(404, emptyMap(), """{"error":"Not in the made-up server"}""")
         }
         return HttpResponse(200, emptyMap(), body)
     }
@@ -85,6 +88,7 @@ internal class SampleServer(
 
     private fun state(): JSONObject = JSONObject(state.filled()).also { all ->
         val now = java.time.Instant.now()
+        all.getJSONArray("messages").put(JSONObject(RECORDING.filled()))
         synchronized(sent) {
             sent.filter { java.time.Instant.parse(it.getString("createdAt")) <= now }.forEach { all.getJSONArray("messages").put(it) }
         }
@@ -150,14 +154,48 @@ internal class SampleServer(
         onHeaders: (Int, Map<String, String>) -> Unit,
         onBytes: (ByteArray, Int) -> Unit,
     ): DownloadResult {
-        if (request.path != "/api/artifacts/plan") return DownloadResult(404, "")
-        val bytes = PLAN_TEXT.toByteArray()
+        val bytes = when (request.path.substringBefore('?')) {
+            "/api/artifacts/plan" -> PLAN_TEXT.toByteArray()
+            "/api/artifacts/a1", "/api/artifacts/timetable" -> timetable
+            "/api/artifacts/broken" -> "%PDF-1.7\nnothing of a PDF follows".toByteArray()
+            "/api/artifacts/recording" -> SampleSpeech.beeps(RECORDING_SECONDS)
+            "/api/speech/preview" -> SampleSpeech.beeps(4)
+            else -> return DownloadResult(404, "")
+        }
         onHeaders(200, emptyMap())
         onBytes(bytes, bytes.size)
         return DownloadResult(200, "")
     }
 }
 
+/** A real PDF with three pages, the last one lying on its side. */
+private val timetable: ByteArray by lazy {
+    val pdf = PdfDocument()
+    val paint = Paint().apply { textSize = 24f }
+    for (number in 1..3) {
+        val (width, height) = if (number < 3) 595 to 842 else 842 to 595
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(width, height, number).create())
+        page.canvas.drawText("Timetable, page $number", 60f, 90f, paint)
+        for (line in 1..12) page.canvas.drawText("Train $line leaves at ${line + 6}:0$number", 60f, 110f + line * 34f, paint)
+        pdf.finishPage(page)
+    }
+    val out = ByteArrayOutputStream()
+    pdf.writeTo(out)
+    pdf.close()
+    out.toByteArray()
+}
+
+private const val SPEECH = """{"transcription":true,"defaultVoice":"kokoro:one","voices":[
+ {"id":"kokoro:one","name":"Heart","engine":"kokoro","language":"en"},{"id":"openai:two","name":"Cedar","engine":"openai"}]}"""
+private const val RECORDING_SECONDS = 90
+private const val RECORDING = """{"id": "rec1", "role": "assistant", "createdAt": "@0 10:43", "text": "Here is the recording of the timetable.",
+ "attachments": [{"id": "recording", "name": "timetable.wav", "mimeType": "audio/wav", "size": 2880044, "url": "/api/artifacts/recording"}]}"""
+
+private fun pdfRow(id: String, name: String) = JSONObject().put("id", id).put("name", name).put("mimeType", "application/pdf")
+    .put("size", 24_000).put("url", "/api/artifacts/$id").put("createdAt", "2026-12-20T09:00:00.000Z").toString()
+
+private val TIMETABLE = pdfRow("timetable", "timetable.pdf")
+private val BROKEN = pdfRow("broken", "broken.pdf")
 private const val ANSWERS_WAIT = 15L
 private const val PLAN_TEXT = "Friday\n09:00 Train to Example Town\n12:30 Lunch with Ben\n"
 private val PLAN = JSONObject().put("id", "plan").put("name", "friday-plan.txt").put("mimeType", "text/plain")

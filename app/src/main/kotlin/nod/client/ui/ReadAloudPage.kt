@@ -168,7 +168,7 @@ private fun VoiceRow(controller: NodController, language: SpokenLanguage, title:
             chosen = chosen.takeIf { name -> names.any { it.first == name } }.orEmpty(),
             onChoose = { name ->
                 onChoose(name)
-                controller.reader.sample(sampleText, language)
+                controller.hearSample(sampleText, language)
             },
             onClose = {
                 open = false

@@ -11,6 +11,7 @@ import java.util.Locale
 import nod.client.data.AppSettings
 import nod.client.data.DraftStore
 import nod.client.logic.SpokenLanguage
+import nod.client.model.ChatMessage
 import nod.client.model.ModelParser
 import nod.client.ui.ChatPage
 import nod.client.ui.NodController
@@ -18,8 +19,9 @@ import nod.client.ui.ReadAloud
 import nod.client.ui.Route
 import nod.client.ui.SpeechChoice
 import nod.client.ui.SpeechEngine
-import nod.client.model.ChatMessage
 import nod.client.ui.SpeechService
+import nod.client.ui.dismiss
+import nod.client.ui.resetConversation
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

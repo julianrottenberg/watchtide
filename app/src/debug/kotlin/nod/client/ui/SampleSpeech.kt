@@ -43,7 +43,7 @@ internal object SampleSpeech {
     }
 
     /** A WAV file with one beep a second. */
-    private fun beeps(seconds: Int): ByteArray {
+    fun beeps(seconds: Int): ByteArray {
         val size = seconds * RATE * 2
         val out = ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN)
         out.put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1)

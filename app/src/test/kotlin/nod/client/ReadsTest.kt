@@ -195,7 +195,7 @@ class ReadsTest {
     fun aMessageOffersReplyReadAndTheClock() {
         post(message("m1", "2026-01-02T09:00:00.000Z"))
         val actions = children().single().actions
-        assertEquals(listOf("Reply", "Read", "⏰"), actions.map { it.title.toString() })
+        assertEquals(listOf("Reply", "Read", "Later"), actions.map { it.title.toString() })
         assertTrue(actions.all { it.isAuthenticationRequired })
         assertTrue(children().single().publicVersion?.actions.isNullOrEmpty())
     }
@@ -225,7 +225,7 @@ class ReadsTest {
         saved = saved.copy(snoozeTime = SnoozeTime.QUARTER)
         post(message("m1", "2026-01-02T09:00:00.000Z"))
         val before = System.currentTimeMillis()
-        press(children().single(), "⏰")
+        press(children().single(), "Later")
         assertTrue(children().isEmpty())
         val mark = Snoozes.marks.getValue(ada)
         assertTrue(mark.until in before + 15 * 60_000..System.currentTimeMillis() + 15 * 60_000)
@@ -235,7 +235,7 @@ class ReadsTest {
         assertTrue("not read yet", sent().isEmpty())
         // The reminder can be put off again, or be done with.
         Snoozes.ring(context, now = mark.until)
-        assertEquals(listOf("Read", "⏰"), children().single().actions.map { it.title.toString() })
+        assertEquals(listOf("Read", "Later"), children().single().actions.map { it.title.toString() })
         press(children().single(), "Read")
         assertTrue(children().isEmpty())
         assertTrue(Snoozes.marks.isEmpty())
@@ -248,7 +248,7 @@ class ReadsTest {
         val button = shadowOf(children().single().actions.last().actionIntent).savedIntent
         assertEquals(setOf(QuickReplyLogic.EXTRA_CHAT_ID, QuickReplyLogic.EXTRA_ITEM_ID), button.extras!!.keySet())
         assertFalse(children().single().extras.toString().contains("Tea"))
-        press(children().single(), "⏰")
+        press(children().single(), "Later")
         assertFalse(snoozeFile.readText().contains("Ada") || snoozeFile.readText().contains("Tea"))
     }
 
@@ -260,7 +260,7 @@ class ReadsTest {
         val bare = children().single()
         val left = bare.extras.keySet().filter { "${bare.extras.getCharSequence(it)}".let { word -> "Tea" in word || "Ada" in word } }
         assertEquals(emptyList<String>(), left)
-        press(bare, "⏰")
+        press(bare, "Later")
         assertEquals("", Snoozes.marks.getValue(ada).line)
         assertEquals("the time stays", "2026-01-02T09:00:00.000Z", Reads.seen["bot:$ada"])
     }

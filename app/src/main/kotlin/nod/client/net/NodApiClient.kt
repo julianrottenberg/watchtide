@@ -189,7 +189,17 @@ class NodApiClient(
             throw ApiException(413, "Attachment is too large")
         }
         val path = "/api/artifacts/$id"
-        val request = HttpRequest("GET", path, headers(withBody = false, accept = "*/*"))
+        fetch(HttpRequest("GET", path, headers(withBody = false, accept = "*/*")), maxBytes, onBytes)
+    }
+
+    /** POST /api/speech/preview: Nod's own example sentence in [voice], or in its usual one. The service may charge for it. */
+    fun voiceSample(voice: String?, locale: String, onBytes: (ByteArray, Int) -> Unit) {
+        if (token.isBlank()) throw ApiException(401, "No Nod token configured")
+        val body = JSONObject().put("voice", voice ?: JSONObject.NULL).put("locale", locale.take(35))
+        fetch(HttpRequest("POST", "/api/speech/preview", headers(withBody = true, accept = "audio/*"), bytes(body)), MAX_SAMPLE_BYTES, onBytes)
+    }
+
+    private fun fetch(request: HttpRequest, maxBytes: Long, onBytes: (ByteArray, Int) -> Unit) {
         var received = 0L
         val result = try {
             transport.download(
@@ -585,6 +595,9 @@ class NodApiClient(
     /** GET /api/speech: whether this server can turn a recording into text. */
     fun speech(): SpeechInfo = WorkParser.parseSpeech(requestJson("GET", "/api/speech"))
 
+    /** POST /api/speech/voices/refresh: the same after Nod has asked its speech services for their voices. */
+    fun refreshVoices(): SpeechInfo = WorkParser.parseSpeech(requestJson("POST", "/api/speech/voices/refresh", bytes(JSONObject())))
+
     /** POST /api/messages/audio: a recording, written down by Nod and sent as a message. */
     fun sendRecording(recording: BodySource, message: JSONObject): JSONObject {
         if (token.isBlank()) throw ApiException(401, "No Nod token configured")
@@ -843,6 +856,7 @@ class NodApiClient(
 
 private const val MAX_EVENT_CHARS = 8 * 1024 * 1024
 private const val MAX_SMALL_PICTURE_BYTES = 1024 * 1024
+private const val MAX_SAMPLE_BYTES = 12L * 1024 * 1024
 private const val MAX_BROWSER_SCREEN_BYTES = 16L * 1024 * 1024
 private const val MAX_BROWSER_FRAME_BYTES = 4 * 1024 * 1024
 

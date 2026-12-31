@@ -4,75 +4,88 @@ import android.Manifest
 import android.app.KeyguardManager
 import android.graphics.Bitmap
 import android.os.Looper
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onFirst
-import nod.client.logic.SnoozeLogic
-import nod.client.voice.VoicePack
-import java.time.Instant
-import java.io.RandomAccessFile
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import java.io.File
+import java.io.RandomAccessFile
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import nod.client.data.AppSettings
 import nod.client.data.ChatTextSize
 import nod.client.data.ColorChoice
 import nod.client.data.DraftStore
 import nod.client.data.ReadingSource
-import nod.client.data.VoiceFile
 import nod.client.data.ThemeChoice
+import nod.client.data.VoiceFile
 import nod.client.logic.ConnectionState
 import nod.client.logic.OutgoingMessage
 import nod.client.logic.SecondLook
+import nod.client.logic.SnoozeLogic
+import nod.client.model.Artifact
+import nod.client.model.BrowserState
 import nod.client.model.ModelAlternative
 import nod.client.model.ModelIssue
 import nod.client.model.ModelParser
 import nod.client.model.ModelSelection
 import nod.client.model.ModelWorkspace
-import nod.client.model.BrowserState
 import nod.client.model.NodPreferences
+import nod.client.model.PreferencesParser
+import nod.client.model.PreparedSource
+import nod.client.model.PreparedWork
 import nod.client.model.ScheduleModel
 import nod.client.model.TaskDetail
 import nod.client.model.TaskEvent
+import nod.client.model.WorkParser
 import nod.client.ui.ChatPage
 import nod.client.ui.NodController
 import nod.client.ui.Route
 import nod.client.ui.SAMPLE_ROUTER
 import nod.client.ui.Samples
 import nod.client.ui.SettingsPage
-import nod.client.ui.StillSend
 import nod.client.ui.SetupPage
 import nod.client.ui.SetupSamples
 import nod.client.ui.SignInOutcome
+import nod.client.ui.StillSend
 import nod.client.ui.TalkStep
 import nod.client.ui.VoiceRecorder
+import nod.client.ui.answer
 import nod.client.ui.appLock
+import nod.client.ui.markSeen
+import nod.client.ui.setHome
+import nod.client.ui.show
+import nod.client.ui.snooze
+import nod.client.ui.type
+import nod.client.voice.VoicePack
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import nod.client.model.PreparedSource
-import nod.client.model.PreparedWork
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -80,9 +93,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.time.LocalDate
-import java.time.ZoneId
+import org.robolectric.shadows.ShadowMediaPlayer
 
 /**
  * Draws every screen with made-up data and writes it to app/build/screens, to be looked at.
@@ -621,6 +632,73 @@ class ScreensTest {
         shoot("$look-32-unread")
     }
 
+    /** A recording that plays on over another page, Nod's own voices and a vault that is empty again. */
+    private fun soundsAndVoices(look: String) {
+        compose.waitForSettings(controller)
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(90_000, 0) }
+        val nod = FakeNod()
+        nod.on("GET /api/artifacts/rec1", "sound")
+        compose.runOnUiThread {
+            Samples.chats(controller)
+            controller.testApi = nod.api
+            controller.sampleMode = false
+            controller.open(Route.Chat(null))
+            controller.sounds.toggle(Artifact("rec1", "timetable.wav", "audio/wav", 5, "/api/artifacts/rec1"))
+        }
+        compose.waitUntil(5_000) {
+            compose.waitForIdle()
+            controller.sounds.on != null
+        }
+        compose.runOnUiThread {
+            controller.sounds.pause()
+            controller.sounds.jumpNear(31_000)
+            controller.sampleMode = true
+        }
+        open(Route.Settings)
+        shoot("$look-33b-sound-bar")
+        open(Route.Chats)
+        shoot("$look-33c-sound-bar-tabs")
+        open(Route.Chat("bot-ada"))
+        shoot("$look-33d-sound-bar-chat")
+        // A search hit is a chat too. Its composer has the bar, so the page adds none.
+        val hit = checkNotNull(controller.pages[DraftStore.chatKey("bot-ada")]).messages.first().id
+        open(Route.Chat("bot-ada", messageId = hit))
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithContentDescription(compose.activity.getString(R.string.audio_stop)).fetchSemanticsNodes().size)
+        compose.runOnUiThread {
+            controller.sounds.stop()
+            val setup = controller.setup
+            SetupSamples.fill(setup)
+            setup.behaviour.speech = WorkParser.parseSpeech(
+                JSONObject("""{"transcription":true,"voices":[{"id":"kokoro:one","name":"Heart","engine":"kokoro","language":"en"}]}"""),
+            )
+            setup.behaviour.desk.data = PreferencesParser.parse(
+                JSONObject("""{"proactivePaused":false,"quietHoursEnabled":true,"quietStart":"22:00","quietEnd":"07:00","timeZone":"Europe/Berlin","speechReply":"voice","speechVoice":"kokoro:one"}"""),
+            )
+            controller.open(Route.Setup(SetupPage.NOD))
+        }
+        val refresh = compose.activity.getString(R.string.nod_voice_refresh)
+        compose.onNodeWithText(refresh).performScrollTo()
+        shoot("$look-33e-nods-voice")
+        open(Route.Setup(SetupPage.VAULT))
+        compose.runOnUiThread {
+            controller.setup.unlockVault()
+            controller.setup.vault.data = emptyList()
+        }
+        shoot("$look-33f-vault-empty")
+    }
+
+    @Test
+    fun soundsAndVoicesLight() = soundsAndVoices("light")
+
+    @Test
+    @Config(qualifiers = "+de-rDE-night")
+    fun soundsAndVoicesGermanDark() = soundsAndVoices("german")
+
+    @Test
+    @Config(fontScale = 1.6f, qualifiers = "w360dp-h740dp-xhdpi")
+    fun soundsAndVoicesLarge() = soundsAndVoices("large")
+
     @Test
     fun readingOnlineLight() = readingOnline("light")
 
@@ -782,6 +860,9 @@ class ScreensTest {
         open(Route.Setup(SetupPage.VAULT))
         shoot("$look-33-locked")
         compose.runOnUiThread { setup.unlockVault() }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Where Nod used them"))
+        shoot("$look-33a-vault-uses")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Train tickets"))
         compose.onNodeWithText("Train tickets").performClick()
         shoot("$look-34-login", inside = "Copy user name")
         compose.onNodeWithText("Delete").performClick()
@@ -816,6 +897,8 @@ class ScreensTest {
         // The dialog with the amount is not drawn here: a text field in a dialog never comes to rest in Robolectric.
         compose.runOnUiThread { setup.usage.data = SetupSamples.usage(limit = null, reached = false) }
         shoot("$look-43-usage")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Work in the background"))
+        shoot("$look-43a-spending")
         open(Route.Setup(SetupPage.ACTIONS))
         shoot("$look-44-actions")
         compose.runOnUiThread { SetupSamples.steps(setup) }

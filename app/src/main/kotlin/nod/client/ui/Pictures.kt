@@ -172,7 +172,7 @@ internal fun ChatPicture(
 }
 
 @Composable
-private fun FullScreenPicture(bitmap: Bitmap, name: String, onClose: () -> Unit) {
+internal fun FullScreenPicture(bitmap: Bitmap, name: String, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         var zoom by remember { mutableFloatStateOf(1f) }
         var shift by remember { mutableStateOf(Offset.Zero) }

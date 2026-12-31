@@ -110,11 +110,15 @@ data class SpeechInfo(
     /** What Nod can speak with in its own voice messages. Empty when nothing is set up on the server. */
     val voices: List<NodVoiceChoice> = emptyList(),
     val defaultVoice: String? = null,
+    /** Why a voice service on the server did not name its voices. */
+    val voicesError: String? = null,
 )
 
 data class NodVoiceChoice(val id: String, val name: String, val description: String, val service: String)
 
 object WorkParser {
+    private const val MAX_REASON = 300
+
     fun parseSpeech(json: JSONObject): SpeechInfo {
         // The free voices on the server work only once Nod has downloaded them.
         val local = json.optJSONObject("local")?.optString("state") == "ready"
@@ -125,6 +129,7 @@ object WorkParser {
             transcription = json.optBoolean("transcription", false),
             voices = voices.filter { it.id.isNotEmpty() && (local || !it.id.startsWith("local:")) },
             defaultVoice = textOrNull(json, "defaultVoice"),
+            voicesError = textOrNull(json, "voicesError")?.let { ClipboardText.mark(it.take(MAX_REASON)) },
         )
     }
 

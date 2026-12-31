@@ -26,6 +26,8 @@ import nod.client.ui.NodController
 import nod.client.ui.ReadAloud
 import nod.client.ui.Route
 import nod.client.ui.SpeechEngine
+import nod.client.ui.messageWith
+import nod.client.ui.setHome
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -264,6 +266,74 @@ class ReadingOnTest {
         second.clear()
         assertFalse(disk.exists())
         assertEquals(0, second.of("n34", text))
+    }
+
+    /** The two ends of a race: the file is read while an answer is already being read aloud. */
+    @Test
+    fun aPlaceKeptWhileTheFileIsReadIsNotLost() {
+        val file = SealedFile(File(app.noBackupFilesDir, "places-race"), { it }, { it })
+        ReadingPlaces({ file }) { it() }.keep("old", text, 300)
+        val places = ReadingPlaces({ file }) { it() }
+        val threads = listOf(Thread { places.load() }) + (0 until 20).map { n -> Thread { places.keep("n$n", text, 200 + n) } }
+        threads.forEach(Thread::start)
+        threads.forEach(Thread::join)
+        assertEquals(300, places.of("old", text))
+        for (n in 0 until 20) assertEquals(200 + n, places.of("n$n", text))
+        val again = ReadingPlaces({ file }) { it() }.apply { load() }
+        for (n in 0 until 20) assertEquals("the file holds the last state", 200 + n, again.of("n$n", text))
+    }
+
+    @Test
+    fun whatWasHeardToTheEndBeforeTheFileIsReadDoesNotComeBack() {
+        val file = SealedFile(File(app.noBackupFilesDir, "places-heard"), { it }, { it })
+        ReadingPlaces({ file }) { it() }.keep("old", text, 300)
+        ReadingPlaces({ file }) { it() }.apply {
+            forget("old")
+            load()
+        }
+        assertEquals(0, ReadingPlaces({ file }) { it() }.apply { load() }.of("old", text))
+    }
+
+    /** The same without luck: something is kept and written before anybody has read the file. */
+    @Test
+    fun aPlaceKeptBeforeTheFileIsReadLeavesTheOldOnes() {
+        val file = SealedFile(File(app.noBackupFilesDir, "places-early"), { it }, { it })
+        ReadingPlaces({ file }) { it() }.apply {
+            keep("old", text, 300)
+            keep("read", text, 310)
+        }
+        val waiting = ArrayList<() -> Unit>()
+        val places = ReadingPlaces({ file }) { waiting += it }
+        places.forget("read")
+        places.keep("new", text, 200)
+        waiting.forEach { it() }
+        places.load()
+        val again = ReadingPlaces({ file }) { it() }.apply { load() }
+        for (one in listOf(places, again)) {
+            assertEquals(300, one.of("old", text))
+            assertEquals(200, one.of("new", text))
+            assertEquals("forgotten stays forgotten", 0, one.of("read", text))
+        }
+    }
+
+    @Test
+    fun theLockScreenKnowsThePlaceWhenANewPartBegins() {
+        val reader = reader()
+        begin(reader)
+        val second = engine.spoken[1]
+        engine.listener.onStart(second.second)
+        idle()
+        assertEquals(text.indexOf(second.first), reader.spot)
+    }
+
+    @Test
+    fun theSwitchTakesEffectWhileItReads() {
+        val nod = reading()
+        val service = startService()
+        nod.setHome { it.copy(aloudGoesOn = false) }
+        idle()
+        assertNotNull("it goes on reading in the app", nod.reading)
+        assertTrue(shadowOf(service).isStoppedBySelf)
     }
 
     private fun reading(settings: AppSettings = AppSettings()): NodController {

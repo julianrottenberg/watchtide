@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.nio.ByteBuffer
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ import nod.client.model.ArtifactMetadata
 import nod.client.model.ModelParser
 import nod.client.net.ApiException
 import nod.client.net.NetCall
+import nod.client.pdf.PdfFile
 
 /** Files in Nod: fetching, showing, listing and deleting them. */
 class NodFiles internal constructor(private val nod: NodController, private val context: Context) {
@@ -41,9 +43,26 @@ class NodFiles internal constructor(private val nod: NodController, private val 
         return result.map { read }
     }
 
+    /** A PDF to look at. It stays in memory. */
+    suspend fun downloadPdf(artifact: Artifact, target: PdfFile, maxBytes: Long): Result<Unit> = fileCall {
+        download(artifact, maxBytes, target::create, target::clear)
+    }
+
     /** Sound to play. Like a recording, it lies encrypted on the disk while it is needed. */
     suspend fun downloadSound(artifact: Artifact, target: VoiceFile): Result<Unit> = fileCall {
         download(artifact, AttachmentLogic.MAX_UPLOAD_BYTES, target::create, target::delete)
+    }
+
+    /** One sentence in a voice of Nod's. The service behind the voice makes it now. */
+    suspend fun downloadVoiceSample(voice: String?, target: VoiceFile): Result<Unit> = fileCall {
+        try {
+            target.create().use { out ->
+                withNewDoor(nod) { nod.runningApi().voiceSample(voice, Locale.getDefault().toLanguageTag()) { buffer, count -> out.write(buffer, 0, count) } }
+            }
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
     }
 
     private fun download(artifact: Artifact, maxBytes: Long, open: () -> OutputStream, undo: () -> Unit) {

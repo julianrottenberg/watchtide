@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import java.io.File
 import nod.client.data.LockAfter
 import nod.client.model.Artifact
 import nod.client.ui.CameraApp
@@ -15,6 +16,7 @@ import nod.client.ui.NodCamera
 import nod.client.ui.NodController
 import nod.client.ui.Samples
 import nod.client.ui.appLock
+import nod.client.ui.upload
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -26,7 +28,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class HandoversTest {

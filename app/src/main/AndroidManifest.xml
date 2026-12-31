@@ -161,6 +161,12 @@
             android:name=".notify.ReadingService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Draws PDFs apart from everything the app knows and may do (CON-6). -->
+        <service
+            android:name=".pdf.PdfService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":pdf" />
         <service
             android:name=".notify.NotificationJobService"
             android:exported="false"

@@ -13,10 +13,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
@@ -250,7 +256,27 @@ private fun Pages(
         label = "page",
     ) { place ->
         saved.SaveableStateProvider(place.key) {
-            Page(controller, place.route, onOpenLogin, onNotificationsRequested)
+            WithReadingBar(controller, place.route) {
+                Page(controller, place.route, onOpenLogin, onNotificationsRequested)
+            }
+        }
+    }
+}
+
+/** What is read aloud can be paused and ended on every page. The tabs and the chats have their own place for it. */
+@Composable
+private fun WithReadingBar(controller: NodController, route: Route, page: @Composable () -> Unit) {
+    val ownPlace = route is Route.Tab || route is Route.Chat
+    // Nod's browser and a share need the whole screen, and what is typed needs the room above the keyboard.
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val wanted = !ownPlace && route !is Route.Browser && route != Route.Share && !typing && heardOn(controller, route)
+    Column(Modifier.fillMaxSize()) {
+        val beside = if (wanted) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+        Box(Modifier.weight(1f).then(beside)) { page() }
+        if (wanted) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                HeardBar(controller, route, Modifier.navigationBarsPadding())
+            }
         }
     }
 }
@@ -314,10 +340,9 @@ internal fun NodBottomBar(controller: NodController) {
     val density = LocalDensity.current
     // A quarter of the width is all a label has. Past this size even the shortest word fills it.
     val fitting = Density(density.density, density.fontScale.coerceAtMost(1.6f))
-    val read = controller.reading?.takeIf { it.chatKey != ReadAloud.SAMPLE }
     Column {
-        if (read != null) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { ReadingBar(controller, read) }
+        if (heardOn(controller, controller.route)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { HeardBar(controller, controller.route) }
         }
         CompositionLocalProvider(LocalDensity provides fitting) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {

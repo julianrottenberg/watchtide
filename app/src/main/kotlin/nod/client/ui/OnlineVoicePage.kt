@@ -79,7 +79,7 @@ internal fun OnlineVoiceSection(controller: NodController, settings: AppSettings
     if (SpeechApi.mayChangeVoice(provider, account)) Note(stringResource(R.string.online_voice_changes))
     val german = controller.speaksGerman
     val sample = stringResource(if (german) R.string.aloud_sample_german else R.string.aloud_sample_english)
-    val hear = { controller.reader.sample(sample, if (german) SpokenLanguage.GERMAN else SpokenLanguage.ENGLISH) }
+    val hear = { controller.hearSample(sample, if (german) SpokenLanguage.GERMAN else SpokenLanguage.ENGLISH) }
     MainButton(
         text = stringResource(R.string.online_try),
         onClick = hear,

@@ -304,6 +304,9 @@ private fun TableCell(spans: List<MarkdownSpan>?, style: TextStyle, width: Dp, l
 private fun CodeBlockView(block: MarkdownBlock.CodeBlock, look: MarkdownLook) {
     val context = LocalContext.current
     var copied by remember(block.code) { mutableStateOf(false) }
+    // A command that hides characters must not look harmless. Copying still takes the code as it is.
+    val shown = remember(block.code) { ClipboardText.mark(block.code, keepEmoji = true) }
+    val language = remember(block.language) { ClipboardText.mark(block.language, keepEmoji = true) }
     val quiet = look.color.copy(alpha = 0.72f)
     Column(Modifier.fillMaxWidth().background(look.codeBackground, MaterialTheme.shapes.small).readable(block, look)) {
         Row(
@@ -311,7 +314,7 @@ private fun CodeBlockView(block: MarkdownBlock.CodeBlock, look: MarkdownLook) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (copied) stringResource(R.string.code_copied) else block.language,
+                text = if (copied) stringResource(R.string.code_copied) else language,
                 style = MaterialTheme.typography.labelMedium,
                 color = quiet,
                 modifier = Modifier.weight(1f),
@@ -333,7 +336,7 @@ private fun CodeBlockView(block: MarkdownBlock.CodeBlock, look: MarkdownLook) {
                 .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
         ) {
             Text(
-                text = block.code,
+                text = shown,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = CodeFont),
                 color = look.color,
                 softWrap = false,

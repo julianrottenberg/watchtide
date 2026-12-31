@@ -212,7 +212,7 @@ class QuickReplyTest {
     @Test
     fun messagesGetReplyApprovalsGetBothChoicesQuestionsGetNone() {
         val message = post(NotificationKind.MESSAGE, "m1")
-        assertEquals(listOf("Reply", "Read", "⏰"), message.actions.map { it.title.toString() })
+        assertEquals(listOf("Reply", "Read", "Later"), message.actions.map { it.title.toString() })
         val reply = message.actions.first()
         assertTrue(reply.isAuthenticationRequired)
         val sent = shadowOf(reply.actionIntent)

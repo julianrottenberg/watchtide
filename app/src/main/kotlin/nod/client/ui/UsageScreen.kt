@@ -83,12 +83,16 @@ private fun dayOfMonth(date: LocalDate): String {
 internal fun UsageScreen(controller: NodController) {
     val setup = controller.setup
     var changing by rememberSaveable { mutableStateOf<Limit?>(null) }
+    LaunchedEffect(Unit) {
+        if (controller.work.schedules == null) controller.work.loadSchedules()
+    }
     LaunchedEffect(Unit) { setup.loadUsage() }
     SetupFrame(controller, stringResource(R.string.usage_title)) { padding ->
         DeskBody(setup.usage, Modifier.padding(padding)) { usage ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = listSpace(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (usage.limitReached) item(key = "reached") { Reached(usage) { changing = Limit.MONTH } }
                 item(key = "month") { Month(usage) }
+                setup.insight.spending?.let { item(key = "spending") { SpendingPanel(controller, it) } }
                 item(key = "limits") { Limits(usage) { changing = it } }
                 item(key = "actions") {
                     Panel(padding = PaddingValues(vertical = 4.dp)) {
